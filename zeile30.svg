@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 494 106" aria-hidden="true" fill="#a3afaf" fill-rule="evenodd">
+  <path transform="translate(0)" d="M0 0H82V18L29 81H83V100H-1V82L52 19H0Z"/>
+  <path transform="translate(89)" d="M70 70H20Q20 84 35 84H68L63 100H33Q0 100 0 69V59Q0 27 33 27H37Q70 27 70 59ZM20 56H50Q50 43 36 43H34Q20 43 20 56Z"/>
+  <path transform="translate(168)" d="M0 28H20V100H0ZM-1 9a11 11 0 1 1 22 0a11 11 0 1 1 -22 0Z"/>
+  <path transform="translate(198)" d="M0 0H20V100H0Z"/>
+  <path transform="translate(227)" d="M70 70H20Q20 84 35 84H68L63 100H33Q0 100 0 69V59Q0 27 33 27H37Q70 27 70 59ZM20 56H50Q50 43 36 43H34Q20 43 20 56Z"/>
+  <path transform="translate(313)" d="M3 0H77V16L56 40C72 40 82 51 82 69 82 89 69 100 46 100H0V81H45C55 81 60 77 60 69S55 58 45 58H20V45L42 19H3Z"/>
+  <path transform="translate(404)" d="M42 -1C69 -1 84 13 84 40V60C84 87 69 101 42 101S0 87 0 60V40C0 13 15 -1 42 -1ZM21 62L55 22Q51 18 42 18C28 18 21 25 21 40ZM63 38L29 78Q33 82 42 82C56 82 63 75 63 60Z"/>
+</svg>
