@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { PaneToggle } from "./WorkspaceControls";
 import type { Workspace } from "./useWorkspace";
 import { useEffect, useRef } from "react";
@@ -41,7 +42,7 @@ export default function Header({ ws, query, library, actionsDisabled, busy, noti
 
   return (
     <>
-      {dropHover && <div className="native-drop-hint" role="status">{library && !actionsDisabled && !importActive ? "Ordner, ZIP- oder Unity-Pakete hier zum Importieren ablegen" : library ? "Bitte den laufenden Vorgang abwarten" : "Bitte zuerst eine Bibliothek öffnen"}</div>}
+      {dropHover && <div className="native-drop-hint" role="status">{library && !actionsDisabled && !importActive ? tr("Ordner, ZIP- oder Unity-Pakete hier zum Importieren ablegen") : library ? tr("Bitte den laufenden Vorgang abwarten") : tr("Bitte zuerst eine Bibliothek öffnen")}</div>}
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
@@ -59,16 +60,21 @@ export default function Header({ ws, query, library, actionsDisabled, busy, noti
                 query.setOffset(0);
               }}
               ref={searchInput}
-              aria-label="Assets durchsuchen"
+              aria-label={tr("Assets durchsuchen")}
               aria-keyshortcuts="/ Meta+F Control+F"
-              placeholder="Assets, Tags, Pakete und Ordner durchsuchen"
+              placeholder={tr("Assets, Tags, Pakete und Ordner durchsuchen")}
             />
             <button type="button" className="palette-trigger" aria-keyshortcuts="Meta+K Control+K"
-              title="Befehlspalette" aria-label="Befehlspalette" onClick={() => ws.setOverlay("commands")}>
-              <kbd>{mac ? "⌘ K" : "Strg K"}</kbd>
+              title={tr("Befehlspalette")} aria-label={tr("Befehlspalette")} onClick={() => ws.setOverlay("commands")}>
+              <kbd>{mac ? "⌘ K" : tr("Strg K")}</kbd>
             </button>
           </div>
         )}
+        <div className="language-control" role="group" aria-label={tr("Sprache")}>
+          {(["de", "en"] as const).map(lang => <button key={lang} type="button" lang={lang}
+            title={lang === "de" ? "Deutsch" : "English"} aria-label={lang === "de" ? "Deutsch" : "English"}
+            aria-pressed={lang === ws.lang} onClick={() => ws.changeLanguage(lang)}>{lang.toUpperCase()}</button>)}
+        </div>
         {library ? (
           <div className="topbar-actions">
             <PaneToggle ws={ws} side="right" />
@@ -78,24 +84,24 @@ export default function Header({ ws, query, library, actionsDisabled, busy, noti
                 className="button primary"
                 onClick={() => importPackage()}
                 disabled={actionsDisabled || importActive}
-                title="Ordner, ZIP-Datei oder Unity-Paket importieren"
+                title={tr("Ordner, ZIP-Datei oder Unity-Paket importieren")}
               >
                 <Icon name="plus" />
-                Paket importieren
+                {tr("Paket importieren")}
               </button>
             ) : (
               <>
                 <button className="button primary" onClick={() => importPackage(false)} disabled={actionsDisabled || importActive}>
                   <Icon name="plus" />
-                  Ordner importieren
+                  {tr("Ordner importieren")}
                 </button>
                 <button className="button primary" onClick={() => importPackage(true)} disabled={actionsDisabled || importActive}>
                   <Icon name="plus" />
-                  ZIP/Unity importieren
+                  {tr("ZIP/Unity importieren")}
                 </button>
               </>
             )}
-              <button className="button primary import-options" aria-label="Importieren oder Quelle einbinden" title="Importieren oder Quelle einbinden"
+              <button className="button primary import-options" aria-label={tr("Importieren oder Quelle einbinden")} title={tr("Importieren oder Quelle einbinden")}
                 disabled={actionsDisabled || importActive} onClick={() => ws.setOverlay("imports")}>
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.5" /></svg>
               </button>
@@ -122,7 +128,7 @@ export default function Header({ ws, query, library, actionsDisabled, busy, noti
               <button
                 className="icon-button"
                 onClick={() => setNotice(null)}
-                aria-label="Meldung schließen"
+                aria-label={tr("Meldung schließen")}
               >
                 <Icon name="close" />
               </button>
@@ -132,24 +138,24 @@ export default function Header({ ws, query, library, actionsDisabled, busy, noti
       )}
 
       {importActive && !importProgress && (
-        <section className="import-progress" aria-label="Paketprüfung" aria-live="polite">
+        <section className="import-progress" aria-label={tr("Paketprüfung")} aria-live="polite">
           <div className="import-progress-summary">
-            <strong>{cancelling ? "Abbruch angefordert …" : importLabel}</strong>
-            <button className="button outlined" onClick={() => void cancelImport()} disabled={cancelling}>{cancelling ? "Abbruch angefordert …" : "Import abbrechen"}</button>
+            <strong>{cancelling ? tr("Abbruch angefordert …") : importLabel}</strong>
+            <button className="button outlined" onClick={() => void cancelImport()} disabled={cancelling}>{cancelling ? tr("Abbruch angefordert …") : tr("Import abbrechen")}</button>
           </div>
         </section>
       )}
       {importProgress && (
-        <section className="import-progress" aria-label="Paketimport" aria-live="polite">
+        <section className="import-progress" aria-label={tr("Paketimport")} aria-live="polite">
           <div className="import-progress-summary">
-            <strong>{importProgress.stage === "indexing" ? "S3-Upload wird vorbereitet …" : importProgress.stage === "preparing" ? "Import wird vorbereitet …" : importProgress.stage === "cataloging" ? "Katalog wird gespeichert …" : "Paketdateien werden kopiert …"}</strong>
-            {importProgress.stage === "indexing" ? <span>{number.format(importProgress.completedEntries)} Dateien · {bytes(importProgress.totalBytes)}</span>
-              : <span>{bytes(importProgress.completedBytes)} / {bytes(importProgress.totalBytes)} · {number.format(importProgress.completedEntries)} / {number.format(importProgress.totalEntries)} Einträge</span>}
+            <strong>{importProgress.stage === "indexing" ? tr("S3-Upload wird vorbereitet …") : importProgress.stage === "preparing" ? tr("Import wird vorbereitet …") : importProgress.stage === "cataloging" ? tr("Katalog wird gespeichert …") : tr("Paketdateien werden kopiert …")}</strong>
+            {importProgress.stage === "indexing" ? <span>{number.format(importProgress.completedEntries)} {tr("Dateien ·")} {bytes(importProgress.totalBytes)}</span>
+              : <span>{bytes(importProgress.completedBytes)} / {bytes(importProgress.totalBytes)} · {number.format(importProgress.completedEntries)} / {number.format(importProgress.totalEntries)} {tr("Einträge")}</span>}
             <button className="button outlined" onClick={() => void cancelImport()} disabled={cancelling || ["completed", "cancelled", "failed"].includes(importProgress.stage)}>
-              {cancelling ? "Abbruch angefordert …" : "Import abbrechen"}
+              {cancelling ? tr("Abbruch angefordert …") : tr("Import abbrechen")}
             </button>
           </div>
-          <progress max={importProgress.totalBytes || 1} value={importProgress.stage !== "indexing" && importProgress.totalBytes ? Math.min(importProgress.completedBytes, importProgress.totalBytes) : undefined} aria-label={importProgress.stage === "indexing" ? "Vorbereitung" : "Kopierfortschritt"} />
+          <progress max={importProgress.totalBytes || 1} value={importProgress.stage !== "indexing" && importProgress.totalBytes ? Math.min(importProgress.completedBytes, importProgress.totalBytes) : undefined} aria-label={importProgress.stage === "indexing" ? tr("Vorbereitung") : tr("Kopierfortschritt")} />
           {importProgress.currentPath && <p title={importProgress.currentPath}>{importProgress.currentPath}</p>}
         </section>
       )}

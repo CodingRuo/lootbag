@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fileSrc } from "./fileSrc.ts";
@@ -13,13 +14,13 @@ function useFont(file: FontFile, enabled: boolean) {
   useEffect(() => {
     setState({});
     if (!enabled) return;
-    if (!file.available) { setState({ error: "Schriftdatei nicht verfügbar." }); return; }
+    if (!file.available) { setState({ error: tr("Schriftdatei nicht verfügbar.") }); return; }
     let active = true;
     let release = () => {};
     invoke<string>("resolve_preview", { fileId: file.id })
       .then((path) => loadFontFace(fileSrc(path), file.sizeBytes))
       .then((font) => { if (!active) { font.release(); return; } release = font.release; setState({ family: font.family }); })
-      .catch((error) => { if (active) setState({ error: errorMessage(error, "Schrift nicht lesbar.") }); });
+      .catch((error) => { if (active) setState({ error: errorMessage(error, tr("Schrift nicht lesbar.")) }); });
     return () => { active = false; release(); };
   }, [file.id, file.sizeBytes, file.available, enabled]);
   return state;
@@ -38,17 +39,18 @@ export function FontThumbnail({ file }: { file: FontFile }) {
   const { family, error } = useFont(file, visible);
   return <span ref={host} className="font-thumbnail" title={error}>
     {family ? <span className="font-sample" style={{ fontFamily: `"${family}"` }}>Aa Bb 123</span> : <Icon name="font" />}
-    {error && <span className="model-thumbnail-status">Keine Vorschau</span>}
+    {error && <span className="model-thumbnail-status">{tr("Keine Vorschau")}</span>}
   </span>;
 }
 
 export default function FontPreview({ file }: { file: FontFile }) {
-  const [text, setText] = useState("Aa Bb 123 · Der schnelle Fuchs");
+  const [sample, setSample] = useState<string | null>(null);
+  const text = sample ?? tr("Aa Bb 123 · Der schnelle Fuchs");
   const { family, error } = useFont(file, true);
   return <div className="font-preview">
-    <input type="text" aria-label="Beispieltext" value={text} onChange={(event) => setText(event.target.value)} />
+    <input type="text" aria-label={tr("Beispieltext")} value={text} onChange={(event) => setSample(event.target.value)} />
     {error ? <p className="inline-error" role="alert">{error}</p>
-      : !family ? <p className="detail-hint" role="status">Schrift wird geladen …</p>
+      : !family ? <p className="detail-hint" role="status">{tr("Schrift wird geladen …")}</p>
       : SIZES.map((size) => <p key={size} className="font-sample" style={{ fontFamily: `"${family}"`, fontSize: size }} title={`${size} px`}>{text || "Aa Bb 123"}</p>)}
   </div>;
 }

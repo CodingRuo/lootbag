@@ -1,10 +1,11 @@
+import { tr, paneLabel } from "./i18n.ts";
 import { useRef } from "react";
 import { defaultLayout, dimensions } from "./workspace";
 import type { Workspace } from "./useWorkspace";
 
 export function PaneToggle({ ws, side }: { ws: Workspace; side: "left" | "right" }) {
   const key = side === "left" ? "hideLeft" : "hideRight";
-  const label = (side === "left" ? "Seitenleiste" : "Details") + (ws.layout[key] ? " einblenden" : " ausblenden");
+  const label = paneLabel(side, ws.layout[key]);
   return <button className="icon-button pane-toggle" onClick={() => ws.toggle(key)} aria-label={label} title={label} aria-pressed={!ws.layout[key]}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <rect x="3" y="4" width="18" height="16" rx="2" /><path d={side === "left" ? "M9 4v16" : "M15 4v16"} />
@@ -16,7 +17,7 @@ export function Divider({ ws, side, size }: { ws: Workspace; side: "left" | "rig
   const start = useRef<number | null>(null);
   if (!size) return null;
   const direction = side === "left" ? 1 : -1;
-  return <div role="separator" aria-label={side === "left" ? "Breite der Seitenleiste" : "Breite der Details"}
+  return <div role="separator" aria-label={side === "left" ? tr("Breite der Seitenleiste") : tr("Breite der Details")}
     aria-orientation="vertical" aria-valuenow={size} aria-valuemin={dimensions[side][0]} aria-valuemax={dimensions[side][1]}
     tabIndex={0} className={`pane-divider ${side}`}
     onDoubleClick={() => ws.resize(side, defaultLayout[side])}

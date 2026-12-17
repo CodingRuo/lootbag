@@ -193,6 +193,15 @@ impl Library {
     /// Unavailable members are skipped and listed in the manifest; library originals are only read.
     /// A failed export keeps its partial folder: the user may have moved own files into it meanwhile.
     pub fn export_project(&self, folder_id: i64, parent: &Path) -> Result<ExportOutcome> {
+        self.export_project_localized(folder_id, parent, false)
+    }
+
+    pub(crate) fn export_project_localized(
+        &self,
+        folder_id: i64,
+        parent: &Path,
+        english: bool,
+    ) -> Result<ExportOutcome> {
         let (project, members) = self.project_members(folder_id)?;
         let parent = parent
             .canonical()
@@ -208,7 +217,7 @@ impl Library {
             }
             Err(error) => return Err(format!("Exportordner kann nicht erstellt werden: {error}")),
         }
-        self.write_project(&root, &project, &members)
+        self.write_project(&root, &project, &members, english)
             .map_err(|error| format!("Export unvollständig: {}: {error}", root.display()))
     }
 
@@ -217,6 +226,7 @@ impl Library {
         root: &Path,
         project: &str,
         members: &[Member],
+        english: bool,
     ) -> Result<ExportOutcome> {
         let mut used = HashSet::new();
         for member in members {
@@ -314,7 +324,7 @@ impl Library {
             .map_err(|e| format!("Manifest kann nicht geschrieben werden: {e}"))?;
         write_new(
             &root.join(credits_name),
-            credits_text(project, &credits).as_bytes(),
+            credits_text(project, &credits, english).as_bytes(),
         )
         .map_err(|e| format!("CREDITS.md kann nicht geschrieben werden: {e}"))?;
         Ok(ExportOutcome::Exported {
@@ -355,22 +365,38 @@ fn md(text: &str) -> String {
 fn credits_text(
     project: &str,
     credits: &BTreeMap<(String, i64), (&PackageInfo, Vec<&str>)>,
+    english: bool,
 ) -> String {
+    let (creator, license_label, missing, shop) = if english {
+        (
+            "Creator",
+            "License",
+            "not specified – please check",
+            "Store",
+        )
+    } else {
+        (
+            "Urheber",
+            "Lizenz",
+            "nicht hinterlegt – bitte prüfen",
+            "Shop",
+        )
+    };
     let mut text = format!("# Credits – {}\n", md(project));
     for ((package, _), (info, names)) in credits {
         text.push_str(&format!("\n## {}\n\n", md(package)));
         if let Some(author) = &info.author {
-            text.push_str(&format!("- Urheber: {}\n", md(author)));
+            text.push_str(&format!("- {creator}: {}\n", md(author)));
         }
         match &info.license {
-            Some(license) => text.push_str(&format!("- Lizenz: {}\n", md(license))),
-            None => text.push_str("- Lizenz: nicht hinterlegt – bitte prüfen\n"),
+            Some(license) => text.push_str(&format!("- {license_label}: {}\n", md(license))),
+            None => text.push_str(&format!("- {license_label}: {missing}\n")),
         }
         match (&info.store, &info.url) {
             (Some(store), Some(url)) => {
-                text.push_str(&format!("- Shop: {} – {}\n", md(store), md(url)))
+                text.push_str(&format!("- {shop}: {} – {}\n", md(store), md(url)))
             }
-            (Some(store), None) => text.push_str(&format!("- Shop: {}\n", md(store))),
+            (Some(store), None) => text.push_str(&format!("- {shop}: {}\n", md(store))),
             (None, Some(url)) => text.push_str(&format!("- Link: {}\n", md(url))),
             (None, None) => {}
         }

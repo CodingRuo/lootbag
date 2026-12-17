@@ -1,9 +1,11 @@
+import { tr, locale } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { readPreference, remember, storePreference } from "./workspace.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { assetKey, type ImageWorkflow } from "./imageWorkflows";
 import type { CatalogSelection } from "./catalogSelection";
 import type { ModelExportSelection } from "./ModelPreview";
+import { errorText } from "./errorText.ts";
 import { errorMessage } from "./errorMessage.ts";
 import { EMPTY_AUDIO_FILTERS, PAGE_SIZE, type Asset, type AudioFilters, type CatalogPage, type CatalogType, type LibraryInfo, type Notice, type QueryKind, type Setter } from "./ui.tsx";
 
@@ -13,6 +15,7 @@ type CatalogFilters = {
   tags: string[];
   duplicates: number;
 };
+type CollectionName = "Favoriten" | "Zuletzt verwendet" | "Suchtreffer";
 export type CatalogQuery = ReturnType<typeof useCatalogQuery>;
 export type SavedSearch = { id: number; name: string; queryJson: string };
 
@@ -30,7 +33,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
   const root = library?.root ?? "";
   const [personal, setPersonal] = useState(() => loadPersonal(root));
   const current = personal.root === root ? personal : loadPersonal(root);
-  const [collection, setCollection] = useState<{ name: string; ids: number[] } | null>(null);
+  const [collection, setCollection] = useState<{ name: CollectionName; ids: number[] } | null>(null);
   const orderedIds = collection?.ids;
   useEffect(() => {
     setPersonal(loadPersonal(root));
@@ -49,7 +52,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
     updatePersonal("favorites", ids);
     if (collection?.name === "Favoriten") setCollection({ name: "Favoriten", ids });
   }
-  function showCollection(name: string, ids: number[]) {
+  function showCollection(name: CollectionName, ids: number[]) {
     filterPackage(null);
     clearFilters();
     setText("");
@@ -81,9 +84,9 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
     analysis: audioFilters.analysis,
   } : null;
   const audioFilterError = audioCriteria && [audioCriteria.minDurationSeconds, audioCriteria.maxDurationSeconds].some((value) => value !== null && (!Number.isFinite(value) || value < 0))
-    ? "Dauer muss eine endliche, nichtnegative Zahl sein."
+    ? tr("Dauer muss eine endliche, nichtnegative Zahl sein.")
     : audioCriteria?.minDurationSeconds != null && audioCriteria.maxDurationSeconds != null && audioCriteria.minDurationSeconds > audioCriteria.maxDurationSeconds
-      ? "Dauer: Minimum darf nicht größer als Maximum sein." : null;
+      ? tr("Dauer: Minimum darf nicht größer als Maximum sein.") : null;
   const [tag, setTag] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState(false);
   // Whenever the Duplikate filter turns on (checkbox or saved search), first drop hashes of changed files.
@@ -172,7 +175,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
           );
         })
         .catch((error: unknown) => {
-          if (active) failQuery(errorMessage(error));
+          if (active) failQuery(errorText(error, "Der Vorgang konnte nicht abgeschlossen werden."));
         })
         .finally(() => {
           if (active) setQueryLoading(false);
@@ -211,7 +214,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
 
   async function saveSearch(name: string) {
     const saved = await invoke<SavedSearch>("save_search", { name, queryJson: searchJson });
-    setSavedSearches((list) => [...list.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name, "de")));
+    setSavedSearches((list) => [...list.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name, locale)));
   }
 
   async function deleteSavedSearch(id: number) {
@@ -225,7 +228,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
     let value: unknown;
     try { value = JSON.parse(saved.queryJson); } catch { value = null; }
     if (!isRecord(value)) {
-      setNotice({ tone: "error", message: `Die gespeicherte Suche „${saved.name}“ ist nicht lesbar.` });
+      setNotice({ tone: "error", message: tr("Die gespeicherte Suche „{0}“ ist nicht lesbar.", saved.name) });
       return;
     }
     const audio = isRecord(value.audioFilters) ? value.audioFilters : {};

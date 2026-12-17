@@ -1,3 +1,5 @@
+import { errorMessage } from "./errorMessage.ts";
+import { tr } from "./i18n.ts";
 import { maxAsepriteBytes, type AsepriteAnimation } from "./asepriteDecode.ts";
 import { maxBlendBytes } from "./blendThumbnail.ts";
 import { maxTgaBytes } from "./tgaDecode.ts";
@@ -20,14 +22,14 @@ async function next() {
 
 async function readPreviewFile(url: string, signal: AbortSignal, format: PreviewFormat) {
   const limit = format === "TGA" ? maxTgaBytes : format === "BLEND" ? maxBlendBytes : format === "ASEPRITE" ? maxAsepriteBytes : maxGifBytes;
-  const tooLarge = `${format}-Vorschau: Die Datei überschreitet ${limit / 1024 / 1024} MiB.`;
+  const tooLarge = tr("{0}-Vorschau: Die Datei überschreitet {1} MiB.", format, limit / 1024 / 1024);
   const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`Die ${format}-Datei ist nicht verfügbar.`);
+  if (!response.ok) throw new Error(tr("Die {0}-Datei ist nicht verfügbar.", format));
   if (Number(response.headers.get("content-length")) > limit) {
     await response.body?.cancel().catch(() => {});
     throw new Error(tooLarge);
   }
-  if (!response.body) throw new Error(`Die ${format}-Vorschau benötigt begrenztes Streaming in dieser Ansicht.`);
+  if (!response.body) throw new Error(tr("Die {0}-Vorschau benötigt begrenztes Streaming in dieser Ansicht.", format));
   const reader = response.body.getReader();
   const abort = () => { void reader.cancel().catch(() => {}); };
   signal.addEventListener("abort", abort, { once: true });
@@ -53,7 +55,7 @@ async function readPreviewFile(url: string, signal: AbortSignal, format: Preview
 
 function previewJob<T>(url: string, signal: AbortSignal, format: PreviewFormat, useBytes: (bytes: ArrayBuffer, signal: AbortSignal) => Promise<T>): Promise<T> {
   signal.throwIfAborted();
-  if (queued.length >= 48) return Promise.reject(new Error("Die Bildvorschau ist ausgelastet. Wähle das Bild erneut aus."));
+  if (queued.length >= 48) return Promise.reject(new Error(tr("Die Bildvorschau ist ausgelastet. Wähle das Bild erneut aus.")));
   return new Promise((resolve, reject) => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -63,14 +65,14 @@ function previewJob<T>(url: string, signal: AbortSignal, format: PreviewFormat, 
       const index = queued.indexOf(job);
       if (index >= 0) queued.splice(index, 1);
       dispose();
-      reject(signal.reason ?? new DOMException("Abgebrochen", "AbortError"));
+      reject(signal.reason ?? new DOMException(tr("Abgebrochen"), "AbortError"));
     };
     const job: Job = { cancel: abort, run: async () => {
       // The limit covers this job's own work, not time spent waiting behind other jobs.
       timer = setTimeout(() => {
         controller.abort();
         dispose();
-        reject(new Error(`${format}-Vorschau: Zeitlimit von 30 Sekunden überschritten.`));
+        reject(new Error(tr("{0}-Vorschau: Zeitlimit von 30 Sekunden überschritten.", format)));
       }, 30_000);
       try {
         const buffer = await readPreviewFile(url, controller.signal, format);
@@ -92,11 +94,11 @@ async function workerOutput<T>(worker: Worker, message: unknown, buffer: ArrayBu
   try {
     signal.throwIfAborted();
     const result = await new Promise<T>((resolve, reject) => {
-      abort = () => { worker.terminate(); reject(signal.reason ?? new DOMException("Abgebrochen", "AbortError")); };
+      abort = () => { worker.terminate(); reject(signal.reason ?? new DOMException(tr("Abgebrochen"), "AbortError")); };
       signal.addEventListener("abort", abort, { once: true });
-      worker.onerror = () => reject(new Error(`Der ${format}-Decoder konnte in dieser Ansicht nicht gestartet werden.`));
-      worker.onmessageerror = () => reject(new Error(`Die ${format}-Pixel konnten nicht übertragen werden.`));
-      worker.onmessage = ({ data }: MessageEvent<T & { error?: string }>) => data.error ? reject(new Error(data.error)) : resolve(data);
+      worker.onerror = () => reject(new Error(tr("Der {0}-Decoder konnte in dieser Ansicht nicht gestartet werden.", format)));
+      worker.onmessageerror = () => reject(new Error(tr("Die {0}-Pixel konnten nicht übertragen werden.", format)));
+      worker.onmessage = ({ data }: MessageEvent<T & { error?: string }>) => data.error ? reject(new Error(errorMessage(data.error))) : resolve(data);
       worker.postMessage(message, [buffer]);
     });
     signal.throwIfAborted();
@@ -161,7 +163,7 @@ export function decodeGifUrl(url: string, signal: AbortSignal) {
     canvas.width = preview.width; canvas.height = preview.height;
     try {
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("Die GIF-Bildvorschau ist nicht verfügbar.");
+      if (!context) throw new Error(tr("Die GIF-Bildvorschau ist nicht verfügbar."));
       // Canvas image sources use the animation's default (first composite) image.
       context.drawImage(preview.image, 0, 0);
       const data = context.getImageData(0, 0, preview.width, preview.height).data;
@@ -184,15 +186,15 @@ export async function imagePreviewUrl(url: string, filename: string, signal: Abo
         const ratio = maxSide / Math.max(canvas.width, canvas.height);
         scaled.width = Math.max(1, Math.round(canvas.width * ratio)); scaled.height = Math.max(1, Math.round(canvas.height * ratio));
         const target = scaled.getContext("2d");
-        if (!target) throw new Error("Die Miniaturvorschau ist nicht verfügbar.");
+        if (!target) throw new Error(tr("Die Miniaturvorschau ist nicht verfügbar."));
         target.drawImage(canvas, 0, 0, scaled.width, scaled.height);
       }
       const blob = await new Promise<Blob>((resolve, reject) => {
-        const abort = () => reject(jobSignal.reason ?? new DOMException("Abgebrochen", "AbortError"));
+        const abort = () => reject(jobSignal.reason ?? new DOMException(tr("Abgebrochen"), "AbortError"));
         jobSignal.addEventListener("abort", abort, { once: true });
         (scaled ?? canvas).toBlob((value) => {
           jobSignal.removeEventListener("abort", abort);
-          value ? resolve(value) : reject(new Error("Die Bildvorschau konnte nicht erstellt werden."));
+          value ? resolve(value) : reject(new Error(tr("Die Bildvorschau konnte nicht erstellt werden.")));
         }, "image/png");
       });
       jobSignal.throwIfAborted();
@@ -204,7 +206,7 @@ export async function imagePreviewUrl(url: string, filename: string, signal: Abo
     const job = downscaling.then(async () => {
       signal.throwIfAborted();
       const response = await fetch(url, { signal });
-      if (!response.ok) throw new Error("Die Bilddatei ist nicht verfügbar.");
+      if (!response.ok) throw new Error(tr("Die Bilddatei ist nicht verfügbar."));
       const bitmap = await createImageBitmap(await response.blob());
       const ratio = maxSide! / Math.max(bitmap.width, bitmap.height);
       if (ratio >= 1) { bitmap.close(); return null; }
@@ -226,7 +228,7 @@ export async function imagePreviewUrl(url: string, filename: string, signal: Abo
       canvas.width = preview.width; canvas.height = preview.height;
       try {
         const context = canvas.getContext("2d");
-        if (!context) throw new Error("Die GIF-Bildvorschau ist nicht verfügbar.");
+        if (!context) throw new Error(tr("Die GIF-Bildvorschau ist nicht verfügbar."));
         context.drawImage(preview.image, 0, 0);
         return await encode(canvas, jobSignal);
       } finally { preview.release(); canvas.width = canvas.height = 0; }
@@ -236,7 +238,7 @@ export async function imagePreviewUrl(url: string, filename: string, signal: Abo
       canvas.width = pixels.width; canvas.height = pixels.height;
       try {
         const context = canvas.getContext("2d");
-        if (!context) throw new Error("Die Bildvorschau ist nicht verfügbar.");
+        if (!context) throw new Error(tr("Die Bildvorschau ist nicht verfügbar."));
         context.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), pixels.width, pixels.height), 0, 0);
         return await encode(canvas, jobSignal);
       } finally { canvas.width = canvas.height = 0; }
@@ -261,14 +263,14 @@ async function loadImageUrl(preview: { url: string; release: () => void }, filen
         image.onload = image.onerror = null;
         reason ? reject(reason) : resolve();
       };
-      const abort = () => finish(new DOMException("Abgebrochen", "AbortError"));
-      const timer = setTimeout(() => finish(new Error(`Die Bildvorschau überschreitet das Zeitlimit: ${filename}`)), 15_000);
+      const abort = () => finish(new DOMException(tr("Abgebrochen"), "AbortError"));
+      const timer = setTimeout(() => finish(new Error(tr("Die Bildvorschau überschreitet das Zeitlimit: {0}", filename))), 15_000);
       image.onload = () => {
         const pixels = image.naturalWidth * image.naturalHeight;
         finish(!pixels || pixels > pixelBudget || expected && (image.naturalWidth !== expected.width || image.naturalHeight !== expected.height)
-          ? new Error(`Pixelbudget der Bildvorschau überschritten oder Bildgröße ungültig: ${filename}`) : undefined);
+          ? new Error(tr("Pixelbudget der Bildvorschau überschritten oder Bildgröße ungültig: {0}", filename)) : undefined);
       };
-      image.onerror = () => finish(new Error(`Das Bild kann nicht angezeigt werden: ${filename}`));
+      image.onerror = () => finish(new Error(tr("Das Bild kann nicht angezeigt werden: {0}", filename)));
       signal.addEventListener("abort", abort, { once: true });
       if (signal.aborted) abort(); else image.src = preview.url;
     });

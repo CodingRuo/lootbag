@@ -866,12 +866,13 @@ mod drag_mac;
 
 #[cfg(target_os = "macos")]
 extern "C" {
-    fn select_import_path(parent: *mut std::ffi::c_void) -> *mut std::ffi::c_char;
+    fn select_import_path(parent: *mut std::ffi::c_void, english: bool) -> *mut std::ffi::c_char;
     fn release_import_path(path: *mut std::ffi::c_char);
 }
 
 #[tauri::command]
 async fn select_import_source(
+    language: Option<String>,
     app: AppHandle,
     window: tauri::Window,
 ) -> Result<Option<ImportSource>> {
@@ -885,7 +886,7 @@ async fn select_import_source(
                 let parent = window.ns_window().map_err(|error| error.to_string())?;
                 // SAFETY: the SDK dialog runs on the main thread with a live parent window.
                 // Its returned UTF-8 path is malloc-owned and released by the matching C function.
-                let path = unsafe { select_import_path(parent) };
+                let path = unsafe { select_import_path(parent, language.as_deref() == Some("en")) };
                 if path.is_null() {
                     return Ok(None);
                 }
@@ -912,7 +913,7 @@ async fn select_import_source(
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = window;
+        let _ = (window, language);
         Err("Die gemeinsame Paketauswahl ist derzeit für macOS verfügbar".into())
     }
 }
@@ -1252,14 +1253,23 @@ async fn plan_project_export(app: AppHandle, folder_id: i64) -> Result<ProjectEx
 }
 
 #[tauri::command]
-async fn export_project(app: AppHandle, folder_id: i64, parent: String) -> Result<ExportOutcome> {
+async fn export_project(
+    app: AppHandle,
+    folder_id: i64,
+    parent: String,
+    language: Option<String>,
+) -> Result<ExportOutcome> {
     let parent = PathBuf::from(parent);
     selected_path(&app, &parent)?;
     let root = active_root(&app)?;
     // shortcut: one blocking copy without progress or cancel; add both if projects grow to many GiB.
     background(move || {
         let _gate = catalog_write(&app, &root)?;
-        Library::writable(&root)?.export_project(folder_id, &parent)
+        Library::writable(&root)?.export_project_localized(
+            folder_id,
+            &parent,
+            language.as_deref() == Some("en"),
+        )
     })
     .await
 }

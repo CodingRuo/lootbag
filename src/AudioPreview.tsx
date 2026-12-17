@@ -1,3 +1,4 @@
+import { tr, numberFormat } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fileSrc } from "./fileSrc.ts";
@@ -34,7 +35,7 @@ type AudioFile = {
   audio: AudioMetadata | null;
 };
 
-const number = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 });
+const number = numberFormat({ maximumFractionDigits: 2 });
 // Loop fields show two decimals, rounded down so the end never exceeds the real duration.
 const seconds = (value: number) => (Math.floor(value * 100) / 100).toFixed(2);
 
@@ -183,7 +184,7 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
         }
         await element.play();
       } catch (error: unknown) {
-        setPlaybackError(`Wiedergabe fehlgeschlagen: ${errorMessage(error)}`);
+        setPlaybackError(tr("Wiedergabe fehlgeschlagen: {0}", errorMessage(error)));
       }
     } else element.pause();
   }
@@ -192,7 +193,7 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
     const element = player.current;
     if (!element || !ready) return;
     try { seekAudio(element, position); syncTime(); }
-    catch (error: unknown) { setPlaybackError(`Position nicht erreichbar: ${errorMessage(error)}`); }
+    catch (error: unknown) { setPlaybackError(tr("Position nicht erreichbar: {0}", errorMessage(error))); }
   }
 
   function enforceLoop() {
@@ -201,7 +202,7 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
     if (!element || !selection || element.loop) return;
     try {
       if (repeatAudioLoop(element, selection)) {
-        void element.play().catch((error: unknown) => setPlaybackError(`Wiedergabe fehlgeschlagen: ${errorMessage(error)}`));
+        void element.play().catch((error: unknown) => setPlaybackError(tr("Wiedergabe fehlgeschlagen: {0}", errorMessage(error))));
       }
     } catch (error: unknown) { setLoopError(errorMessage(error)); }
   }
@@ -221,9 +222,9 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
 
   const auditionReady = ready && duration !== null && playbackError === null;
 
-  const metadataError = analysisError ?? metadata?.error;
+  const metadataError = analysisError ?? (metadata?.error && errorMessage(metadata.error));
   // Only populated tags are listed; the block disappears when a file has none.
-  const tagFields = ([["title", "Titel"], ["artist", "Künstler"], ["album", "Album"], ["genre", "Genre"]] as const).filter(([field]) => embeddedTags?.[field]);
+  const tagFields = ([["title", tr("Titel")], ["artist", tr("Künstler")], ["album", "Album"], ["genre", "Genre"]] as const).filter(([field]) => embeddedTags?.[field]);
   return (
     <>
       <audio
@@ -231,7 +232,7 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
         hidden
         preload="metadata"
         src={url ?? undefined}
-        aria-label={`Sound-Vorschau: ${file.originalFilename}`}
+        aria-label={tr("Sound-Vorschau: {0}", file.originalFilename)}
         onLoadStart={() => {
           setReady(false);
           setPlaying(false);
@@ -260,7 +261,7 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
           setReady(false);
           setPlaying(false);
           setPlaybackError(
-            "Dieser Sound kann nicht abgespielt werden. Die Datei ist möglicherweise beschädigt oder ihr Audiocodec wird nicht unterstützt.",
+            tr("Dieser Sound kann nicht abgespielt werden. Die Datei ist möglicherweise beschädigt oder ihr Audiocodec wird nicht unterstützt."),
           );
         }}
       />
@@ -270,12 +271,12 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
             className="button outlined"
             onClick={() => void togglePlayback()}
             disabled={!ready || playbackError !== null}
-            aria-label={playing ? "Sound pausieren" : "Sound abspielen"}
+            aria-label={playing ? tr("Sound pausieren") : tr("Sound abspielen")}
           >
             <Icon name={playing ? "pause" : "play"} />
-            {playing ? "Pause" : "Abspielen"}
+            {playing ? "Pause" : tr("Abspielen")}
           </button>
-          <output aria-label="Wiedergabezeit">
+          <output aria-label={tr("Wiedergabezeit")}>
             {time(position)} / {time(duration)}
           </output>
         </div>
@@ -283,11 +284,11 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
           className="audio-waveform"
           role="slider"
           tabIndex={auditionReady ? 0 : -1}
-          aria-label="Wellenform: Abspielposition"
+          aria-label={tr("Wellenform: Abspielposition")}
           aria-valuemin={0}
           aria-valuemax={duration ?? waveform.durationSeconds}
           aria-valuenow={position}
-          aria-valuetext={`${time(position)} von ${time(duration)}`}
+          aria-valuetext={tr("{0} von {1}", time(position), time(duration))}
           aria-disabled={!auditionReady}
           onPointerDown={(event) => {
             if (!auditionReady || duration === null) return;
@@ -315,22 +316,22 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
           </svg>
         </div>}
         {waveformLoading && <div className="audio-waveform-status" role="status">
-          <span>Wellenform wird analysiert …</span>
+          <span>{tr("Wellenform wird analysiert …")}</span>
           <button className="button subtle compact" onClick={() => {
             if (waveformRequest.current) void invoke("cancel_audio_waveform", { requestId: waveformRequest.current }).catch((error: unknown) => setWaveformError(errorMessage(error)));
-          }}>Abbrechen</button>
+          }}>{tr("Abbrechen")}</button>
         </div>}
-        {waveformError && <p className="inline-error" role="status">Wellenform: {waveformError}</p>}
-        <dl className="audio-facts" aria-label="Audioeigenschaften">
-          <div><dt>Dauer</dt><dd>{metadata?.durationSeconds != null ? `${number.format(metadata.durationSeconds)} s` : "—"}</dd></div>
-          <div><dt>Samplerate</dt><dd>{metadata?.sampleRate != null ? `${number.format(metadata.sampleRate)} Hz` : "—"}</dd></div>
-          <div><dt>Kanäle</dt><dd>{metadata?.channels != null ? metadata.channels === 1 ? "Mono" : metadata.channels === 2 ? "Stereo" : number.format(metadata.channels) : "—"}</dd></div>
+        {waveformError && <p className="inline-error" role="status">{tr("Wellenform:")} {waveformError}</p>}
+        <dl className="audio-facts" aria-label={tr("Audioeigenschaften")}>
+          <div><dt>{tr("Dauer")}</dt><dd>{metadata?.durationSeconds != null ? `${number.format(metadata.durationSeconds)} s` : "—"}</dd></div>
+          <div><dt>{tr("Samplerate")}</dt><dd>{metadata?.sampleRate != null ? `${number.format(metadata.sampleRate)} Hz` : "—"}</dd></div>
+          <div><dt>{tr("Kanäle")}</dt><dd>{metadata?.channels != null ? metadata.channels === 1 ? "Mono" : metadata.channels === 2 ? "Stereo" : number.format(metadata.channels) : "—"}</dd></div>
           <div><dt>Codec</dt><dd>{metadata?.codec ?? "—"}</dd></div>
         </dl>
-        {analysisLoading && <p className="detail-hint" role="status">Eigenschaften werden gelesen …</p>}
-        {metadataError && <p className="inline-error" role="alert">Analysefehler: {metadataError}</p>}
+        {analysisLoading && <p className="detail-hint" role="status">{tr("Eigenschaften werden gelesen …")}</p>}
+        {metadataError && <p className="inline-error" role="alert">{tr("Analysefehler:")} {metadataError}</p>}
         <label>
-          <span>Abspielposition</span>
+          <span>{tr("Abspielposition")}</span>
           <input
             type="range"
             min="0"
@@ -338,60 +339,60 @@ export default function AudioPreview({ file, onAnalysisComplete }: { file: Audio
             step="0.1"
             value={Math.min(position, duration ?? 0)}
             disabled={!ready || duration === null || playbackError !== null}
-            aria-valuetext={`${time(position)} von ${time(duration)}`}
+            aria-valuetext={tr("{0} von {1}", time(position), time(duration))}
             onChange={(event) => {
               seek(Number(event.target.value));
             }}
           />
         </label>
         <label>
-          <span>Lautstärke <output>{Math.round(volume * 100)} %</output></span>
+          <span>{tr("Lautstärke")} <output>{Math.round(volume * 100)} %</output></span>
           <input
             type="range"
             min="0"
             max="1"
             step="0.05"
             value={volume}
-            aria-valuetext={`${Math.round(volume * 100)} Prozent`}
+            aria-valuetext={tr("{0} Prozent", Math.round(volume * 100))}
             onChange={(event) => {
               if (player.current) player.current.volume = Number(event.target.value);
             }}
           />
         </label>
         <details className="audio-loop">
-          <summary>Loop-Vorschau</summary>
+          <summary>{tr("Loop-Vorschau")}</summary>
           <fieldset disabled={!auditionReady}>
           <div className="audio-loop-times">
-            <label><span>Anfang (Sekunden)</span><input type="number" min="0" max={duration ?? 0} step="0.01" value={loopStart} onChange={(event) => setLoopStart(event.target.value)} /></label>
-            <label><span>Ende (Sekunden)</span><input type="number" min="0" max={duration ?? 0} step="0.01" value={loopEnd} onChange={(event) => setLoopEnd(event.target.value)} /></label>
+            <label><span>{tr("Anfang (Sekunden)")}</span><input type="number" min="0" max={duration ?? 0} step="0.01" value={loopStart} onChange={(event) => setLoopStart(event.target.value)} /></label>
+            <label><span>{tr("Ende (Sekunden)")}</span><input type="number" min="0" max={duration ?? 0} step="0.01" value={loopEnd} onChange={(event) => setLoopEnd(event.target.value)} /></label>
           </div>
           <div className="audio-loop-actions">
-            <button className="button outlined compact" onClick={() => applyLoop(true)}>Bereich wiederholen</button>
+            <button className="button outlined compact" onClick={() => applyLoop(true)}>{tr("Bereich wiederholen")}</button>
             <button className="button subtle compact" onClick={() => {
               if (duration === null) return;
               setLoopStart("0"); setLoopEnd(seconds(duration));
               applyLoop(true, { start: 0, end: duration });
-            }}>Ganzer Sound</button>
-            {loop && <button className="button subtle compact" onClick={() => applyLoop(false)}>Loop aus</button>}
+            }}>{tr("Ganzer Sound")}</button>
+            {loop && <button className="button subtle compact" onClick={() => applyLoop(false)}>{tr("Loop aus")}</button>}
           </div>
-          {loop && <p className="detail-hint" role="status">Loop aktiv: {number.format(loop.start)}–{number.format(loop.end)} s</p>}
+          {loop && <p className="detail-hint" role="status">{tr("Loop aktiv:")} {number.format(loop.start)}–{number.format(loop.end)} s</p>}
           {loopError && <p className="inline-error" role="alert">{loopError}</p>}
           </fieldset>
         </details>
       </div>
-      {(loading || (!ready && !playbackError)) && <p className="detail-hint" role="status">{loading ? "Vorschau wird geladen …" : "Audiodaten werden geladen …"}</p>}
+      {(loading || (!ready && !playbackError)) && <p className="detail-hint" role="status">{loading ? tr("Vorschau wird geladen …") : tr("Audiodaten werden geladen …")}</p>}
       {playbackError && <p className="inline-error" role="alert">{playbackError}</p>}
       {(tagsLoading || tagsError || embeddedTags?.message || tagFields.length > 0) && <div className="audio-properties">
-        <h3>Eingebettete Audio-Tags</h3>
+        <h3>{tr("Eingebettete Audio-Tags")}</h3>
         {tagFields.length > 0 && <dl>
           {tagFields.map(([field, label]) => <div key={field}>
             <dt>{label}</dt>
             <dd>{embeddedTags![field]}</dd>
           </div>)}
         </dl>}
-        {tagsLoading && <p className="detail-hint" role="status">Eingebettete Tags werden gelesen …</p>}
-        {embeddedTags?.message && <p className="detail-hint" role="status">{embeddedTags.message}</p>}
-        {tagsError && <p className="inline-error" role="alert">Eingebettete Tags nicht verfügbar: {tagsError}</p>}
+        {tagsLoading && <p className="detail-hint" role="status">{tr("Eingebettete Tags werden gelesen …")}</p>}
+        {embeddedTags?.message && <p className="detail-hint" role="status">{errorMessage(embeddedTags.message)}</p>}
+        {tagsError && <p className="inline-error" role="alert">{tr("Eingebettete Tags nicht verfügbar:")} {tagsError}</p>}
       </div>}
     </>
   );

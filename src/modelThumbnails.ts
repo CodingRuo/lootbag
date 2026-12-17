@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 export type ModelThumbnailResult = { url: string | null; warning: string | null; error: string | null };
 import { errorMessage } from "./errorMessage.ts";
 type Listener = (result: ModelThumbnailResult) => void;
@@ -54,7 +55,7 @@ export function createModelThumbnailQueue(
         } catch (reason) {
           result = {
             url: null, warning: null,
-            error: errorMessage(reason, "Modellvorschau nicht verfügbar."),
+            error: errorMessage(reason, tr("Modellvorschau nicht verfügbar.")),
           };
         }
         if (controller.signal.aborted || entries.get(entry.key) !== entry) {

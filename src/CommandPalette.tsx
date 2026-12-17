@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Icon, type Asset, type CatalogPage } from "./ui";
@@ -64,10 +65,10 @@ export default function CommandPalette({ commands, close, openAsset, libraryRoot
   return <WorkspaceDialog name="Befehlspalette" close={close} className="palette">
     <div className="palette-input">
       <Icon name="search" />
-      <input autoFocus role="combobox" aria-label="Befehl oder Asset suchen" autoComplete="off" spellCheck={false}
+      <input autoFocus role="combobox" aria-label={tr("Befehl oder Asset suchen")} autoComplete="off" spellCheck={false}
         aria-controls="palette-results" aria-expanded="true" aria-autocomplete="list"
         aria-activedescendant={entries.length ? "command-" + current : undefined}
-        value={input} placeholder="Befehl oder Asset suchen …"
+        value={input} placeholder={tr("Befehl oder Asset suchen …")}
         onChange={event => { setInput(event.target.value); setIndex(0); }}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing || !entries.length) return;
@@ -79,17 +80,17 @@ export default function CommandPalette({ commands, close, openAsset, libraryRoot
             if (!event.repeat) execute(entries[current]);
           }
         }} />
-      <button onClick={close} aria-label="Befehlspalette schließen">Esc</button>
+      <button onClick={close} aria-label={tr("Befehlspalette schließen")}>Esc</button>
     </div>
-    <div id="palette-results" role="listbox" aria-label="Treffer" ref={list}>
+    <div id="palette-results" role="listbox" aria-label={tr("Treffer")} ref={list}>
       {entries.map((item, i) => <button key={item.id} id={"command-" + i} type="button" role="option"
         aria-selected={current === i} tabIndex={-1} onMouseDown={event => event.preventDefault()} onClick={() => execute(item)}>
         <span>{item.label}</span>
-        <small>{!term && recent.includes(item.id) ? "Zuletzt" : item.group}</small>
+        <small>{!term && recent.includes(item.id) ? tr("Zuletzt") : item.group}</small>
         {item.shortcut && <kbd>{item.shortcut}</kbd>}
       </button>)}
     </div>
-    <footer role="status">{search && !hits ? "Bibliothek wird durchsucht …" : hits?.failed ? "Asset-Suche fehlgeschlagen" :
-      !entries.length ? "Keine Treffer" : "↑ ↓ Auswählen · Enter Ausführen · > Nur Befehle"}</footer>
+    <footer role="status">{search && !hits ? tr("Bibliothek wird durchsucht …") : hits?.failed ? tr("Asset-Suche fehlgeschlagen") :
+      !entries.length ? tr("Keine Treffer") : tr("↑ ↓ Auswählen · Enter Ausführen · > Nur Befehle")}</footer>
   </WorkspaceDialog>;
 }

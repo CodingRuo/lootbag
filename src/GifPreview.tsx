@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fileSrc } from "./fileSrc.ts";
@@ -34,7 +35,7 @@ export default function GifPreview({ file }: { file: { id: number; originalFilen
       setImage(preview.image);
       setZoom(imageFit(preview.image.naturalWidth, preview.image.naturalHeight, viewport.current?.clientWidth ?? 240, viewport.current?.clientHeight ?? 240));
     }).catch((reason: unknown) => {
-      if (active) setError(errorMessage(reason, "Die GIF-Datei ist nicht verfügbar."));
+      if (active) setError(errorMessage(reason, tr("Die GIF-Datei ist nicht verfügbar.")));
     });
     return () => { active = false; controller.abort(); release(); };
   }, [file.id, file.originalFilename, animated]);
@@ -42,7 +43,7 @@ export default function GifPreview({ file }: { file: { id: number; originalFilen
   useEffect(() => {
     if (!image || !viewport.current) return;
     // Reuse the guarded decoded image so displaying it does not start another GIF decoder.
-    image.alt = `${animated ? "GIF-Animation" : "Erstes GIF-Bild"}: ${file.originalFilename}`;
+    image.alt = `${animated ? tr("GIF-Animation") : tr("Erstes GIF-Bild")}: ${file.originalFilename}`;
     viewport.current.appendChild(image);
     return () => image.remove();
   }, [image, animated, file.originalFilename]);
@@ -56,18 +57,18 @@ export default function GifPreview({ file }: { file: { id: number; originalFilen
 
   return <>
     <div ref={viewport} className="image-viewport transparency-background" />
-    {!image && !error && <p className="detail-hint" role="status">GIF wird geladen und geprüft …</p>}
+    {!image && !error && <p className="detail-hint" role="status">{tr("GIF wird geladen und geprüft …")}</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
     <div className="visual-buttons">
-      <button className="button outlined" aria-pressed={animated} onClick={() => setAnimated(true)}>Animation anzeigen</button>
-      <button className="button outlined" aria-pressed={!animated} onClick={() => setAnimated(false)}>Erstes Bild</button>
+      <button className="button outlined" aria-pressed={animated} onClick={() => setAnimated(true)}>{tr("Animation anzeigen")}</button>
+      <button className="button outlined" aria-pressed={!animated} onClick={() => setAnimated(false)}>{tr("Erstes Bild")}</button>
     </div>
     {image && <>
-      <p className="detail-hint">{image.naturalWidth} × {image.naturalHeight} Pixel{frames !== null ? ` · ${frames} ${frames === 1 ? "Bild" : "Bilder"}` : ""} · Transparenz auf Schachbrett</p>
+      <p className="detail-hint">{image.naturalWidth} × {image.naturalHeight} {tr("Pixel")}{frames !== null ? ` · ${frames} ${frames === 1 ? tr("Bild") : tr("Bilder")}` : ""} {tr("· Transparenz auf Schachbrett")}</p>
       <div className="visual-controls">
-        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label="GIF-Zoom" type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
-        <div className="visual-buttons"><button className="button outlined" onClick={fit}>Einpassen</button><button className="button outlined" onClick={() => setZoom(1)}>100 %</button></div>
-        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />Pixelansicht</label>
+        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label={tr("GIF-Zoom")} type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
+        <div className="visual-buttons"><button className="button outlined" onClick={fit}>{tr("Einpassen")}</button><button className="button outlined" onClick={() => setZoom(1)}>100 %</button></div>
+        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />{tr("Pixelansicht")}</label>
       </div>
     </>}
   </>;

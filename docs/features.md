@@ -2,6 +2,18 @@
 
 Behavior, limits and edge cases of each feature. The [README](../README.md) has the overview.
 
+## Language
+
+Use **DE** or **EN** in the top bar to switch languages, even before you open a
+library. Lootbag starts in German for German system locales and English otherwise.
+The app and the [website](https://codingruo.github.io/lootbag/) remember their
+settings separately. Your language choice stays on this device.
+
+Switching languages keeps your search and selection. Project exports use the
+selected language for the labels in `CREDITS.md`. Names, tags, paths and license
+text stay as entered. System dialogs and operating system errors may follow the
+system language.
+
 ## Windows
 
 Windows 10/11 x64 builds on a Windows machine with `pnpm tauri build --bundles nsis`

@@ -11,6 +11,7 @@ local unless you connect your own storage.
 
 ## Features
 
+- **Switch between German and English** with the DE/EN buttons in the top bar. Lootbag remembers your choice on this device.
 - **Use the keyboard** to find commands and assets across your library with Command-K or Control-K. Press Space to preview an asset and use the arrow keys to browse. Star favorites and return to recently used assets on this device.
 - **Import packs** from folders or ZIPs, or reference them in place (external folders, ZIPs and Unity packages are never copied or changed).
 - **[Connect your devices](docs/storage.md)** with an optional [self-hosted sync server](sync-server/README.md), a private S3 bucket or both. Upload in the background and keep selected packs offline.

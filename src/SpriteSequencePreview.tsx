@@ -1,9 +1,10 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { fileSrc } from "./fileSrc.ts";
 import { imageFit, prepareSpriteSequence, spriteFrameLimit, type ImageGroup } from "./imageWorkflows";
 import { loadPreviewImage } from "./imagePreviewUrl.ts";
 import type { ModelExportSelection } from "./ModelPreview";
-import { errorMessage } from "./errorMessage.ts";
+import { diagnostic, errorMessage } from "./errorMessage.ts";
 
 type Frame = { index: number; path: string; width: number; height: number; image: HTMLImageElement; filename: string };
 
@@ -38,14 +39,14 @@ export default function SpriteSequencePreview({ group, visible, onReady }: {
     onReady(null);
     void (async () => {
       try {
-        if (group.errors.length || group.resources.errors.length) throw new Error([...group.errors, ...group.resources.errors].join(" · "));
-        if (group.members.length > spriteFrameLimit) throw new Error("Die Sprite-Vorschau unterstützt maximal 256 Bilder pro Sequenz.");
+        if (group.errors.length || group.resources.errors.length) throw new Error([...group.errors, ...group.resources.errors].map(diagnostic).join(" · "));
+        if (group.members.length > spriteFrameLimit) throw new Error(tr("Die Sprite-Vorschau unterstützt maximal 256 Bilder pro Sequenz."));
         let retainedPixels = 0;
         const loaded: Frame[] = [];
         for (const member of group.members) {
           if (!active) return;
           const resource = group.resources.resources.find((item) => item.relativePath === member.resourcePath);
-          if (!member.file.available || !resource || member.frameIndex === null) throw new Error(`Sprite-Bild ist nicht verfügbar: ${member.file.originalFilename}`);
+          if (!member.file.available || !resource || member.frameIndex === null) throw new Error(tr("Sprite-Bild ist nicht verfügbar: {0}", member.file.originalFilename));
           const preview = await loadPreviewImage(fileSrc(resource.path), member.file.originalFilename, controller.signal, 32 * 1024 * 1024 - retainedPixels);
           if (!active) { preview.release(); return; }
           releases.push(preview.release);
@@ -59,7 +60,7 @@ export default function SpriteSequencePreview({ group, visible, onReady }: {
         onReady({ snapshotId: group.resources.snapshotId, fileId: group.resources.fileId, resourcePaths: ordered.map((item) => item.path) });
       } catch (reason) {
         for (const release of releases.splice(0)) release();
-        if (active) { setError(errorMessage(reason, "Die Sprite-Sequenz kann nicht angezeigt werden.")); onReady(null); }
+        if (active) { setError(errorMessage(reason, tr("Die Sprite-Sequenz kann nicht angezeigt werden."))); onReady(null); }
       }
     })();
     return () => {
@@ -73,7 +74,7 @@ export default function SpriteSequencePreview({ group, visible, onReady }: {
   useEffect(() => {
     if (!image || !canvas.current) return;
     const context = canvas.current.getContext("2d");
-    if (!context) { setError("Die Sprite-Vorschau ist in dieser Ansicht nicht verfügbar."); onReady(null); return; }
+    if (!context) { setError(tr("Die Sprite-Vorschau ist in dieser Ansicht nicht verfügbar.")); onReady(null); return; }
     canvas.current.width = image.width;
     canvas.current.height = image.height;
     context.imageSmoothingEnabled = !pixel;
@@ -102,26 +103,26 @@ export default function SpriteSequencePreview({ group, visible, onReady }: {
 
   return <>
     <div ref={viewport} className={`image-viewport ${transparency ? "transparency-background" : ""}`}>
-      <canvas ref={canvas} aria-label={`Sprite-Vorschau: ${group.name}`} style={{ width: (image?.width ?? 1) * zoom, height: (image?.height ?? 1) * zoom, imageRendering: pixel ? "pixelated" : "auto" }} />
+      <canvas ref={canvas} aria-label={tr("Sprite-Vorschau: {0}", group.name)} style={{ width: (image?.width ?? 1) * zoom, height: (image?.height ?? 1) * zoom, imageRendering: pixel ? "pixelated" : "auto" }} />
     </div>
-    {!frames.length && !error && <p className="detail-hint" role="status">Sprite-Bilder werden geladen und geprüft …</p>}
+    {!frames.length && !error && <p className="detail-hint" role="status">{tr("Sprite-Bilder werden geladen und geprüft …")}</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
-    {image && <section className="sequence-controls" aria-label="Sprite-Animation">
+    {image && <section className="sequence-controls" aria-label={tr("Sprite-Animation")}>
       <div className="sequence-toolbar">
-        <button className="button outlined" disabled={!visible || !validFps} onClick={() => setPlaying((current) => !current)}>{playing ? "Animation pausieren" : "Animation abspielen"}</button>
-        <button className="button outlined" aria-label="Vorheriges Sprite-Bild" onClick={() => seek((frame + frames.length - 1) % frames.length)}>←</button>
-        <button className="button outlined" aria-label="Nächstes Sprite-Bild" onClick={() => seek((frame + 1) % frames.length)}>→</button>
-        <label>FPS<input aria-label="Sprite-FPS" type="number" min="1" max="60" step="1" value={fps} onChange={(event) => { setFps(Number(event.target.value)); setPlaying(false); }} /></label>
+        <button className="button outlined" disabled={!visible || !validFps} onClick={() => setPlaying((current) => !current)}>{playing ? tr("Animation pausieren") : tr("Animation abspielen")}</button>
+        <button className="button outlined" aria-label={tr("Vorheriges Sprite-Bild")} onClick={() => seek((frame + frames.length - 1) % frames.length)}>←</button>
+        <button className="button outlined" aria-label={tr("Nächstes Sprite-Bild")} onClick={() => seek((frame + 1) % frames.length)}>→</button>
+        <label>FPS<input aria-label={tr("Sprite-FPS")} type="number" min="1" max="60" step="1" value={fps} onChange={(event) => { setFps(Number(event.target.value)); setPlaying(false); }} /></label>
       </div>
-      {!validFps && <p className="inline-error" role="alert">Wähle eine ganze Bildrate zwischen 1 und 60 FPS.</p>}
-      <label className="sequence-position">Animationsposition<input aria-label="Sprite-Animationsposition" type="range" min="0" max={frames.length - 1} step="1" value={frame} onChange={(event) => seek(Number(event.target.value))} /></label>
-      <p className="detail-hint" role="status">Bild {frame + 1} / {frames.length} · Frame {image.index} · {image.width} × {image.height} Pixel · {image.filename}</p>
+      {!validFps && <p className="inline-error" role="alert">{tr("Wähle eine ganze Bildrate zwischen 1 und 60 FPS.")}</p>}
+      <label className="sequence-position">{tr("Animationsposition")}<input aria-label={tr("Sprite-Animationsposition")} type="range" min="0" max={frames.length - 1} step="1" value={frame} onChange={(event) => seek(Number(event.target.value))} /></label>
+      <p className="detail-hint" role="status">{tr("Bild")} {frame + 1} / {frames.length} {tr("· Frame")} {image.index} · {image.width} × {image.height} {tr("Pixel ·")} {image.filename}</p>
       <div className="visual-controls">
-        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label="Sprite-Zoom" type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => { setFitted(false); setZoom(Number(event.target.value)); }} /></label>
-        <div className="visual-buttons"><button className="button outlined" onClick={() => setFitted(true)}>Einpassen</button><button className="button outlined" onClick={() => { setFitted(false); setZoom(1); }}>100 %</button></div>
+        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label={tr("Sprite-Zoom")} type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => { setFitted(false); setZoom(Number(event.target.value)); }} /></label>
+        <div className="visual-buttons"><button className="button outlined" onClick={() => setFitted(true)}>{tr("Einpassen")}</button><button className="button outlined" onClick={() => { setFitted(false); setZoom(1); }}>100 %</button></div>
         <div className="sequence-options">
-          <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />Pixelansicht</label>
-          <label className="checkbox-label"><input type="checkbox" checked={transparency} onChange={(event) => setTransparency(event.target.checked)} />Transparenzraster</label>
+          <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />{tr("Pixelansicht")}</label>
+          <label className="checkbox-label"><input type="checkbox" checked={transparency} onChange={(event) => setTransparency(event.target.checked)} />{tr("Transparenzraster")}</label>
         </div>
       </div>
     </section>}

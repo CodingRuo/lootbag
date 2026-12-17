@@ -1,3 +1,4 @@
+import { tr, locale } from "./i18n.ts";
 import { useWorkspace } from "./useWorkspace";
 import { fitLayout } from "./workspace";
 import { Divider } from "./WorkspaceControls";
@@ -13,7 +14,7 @@ import { FolderDialog, folderPath, type ProjectFolder } from "./ProjectFolders";
 import { PackageInfoDialog } from "./PackageInfoDialog";
 import { savePackageInfo, type PackageInfo } from "./packageInfo.ts";
 import type { CatalogSelection } from "./catalogSelection";
-import { errorMessage } from "./errorMessage.ts";
+import { diagnostic, errorMessage } from "./errorMessage.ts";
 import { UNITY_FILTER, ZIP_FILTER, archiveName, native, type ArchiveKind, number, type Asset, type AssetFile, type AssetPackage, type LibraryInfo, type Notice } from "./ui.tsx";
 import { useCatalogQuery } from "./useCatalogQuery.ts";
 import { useAudioAnalysis } from "./useAudioAnalysis.ts";
@@ -34,7 +35,7 @@ export default function App() {
   const [storage, setStorage] = useState<string | null>(null);
   const [library, setLibrary] = useState<LibraryInfo | null>(null);
   const [busy, setBusy] = useState<string | null>(
-    native ? "Bibliothek wird geladen …" : null,
+    native ? tr("Bibliothek wird geladen …") : null,
   );
   const [notice, setNotice] = useState<Notice | null>(
     native
@@ -42,7 +43,7 @@ export default function App() {
       : {
           tone: "error",
           message:
-            "Starte die Desktop-App, um deine lokale Bibliothek zu verwenden.",
+            tr("Starte die Desktop-App, um deine lokale Bibliothek zu verwenden."),
         },
   );
   const [showFolderDialog, setShowFolderDialog] = useState(false);
@@ -77,7 +78,7 @@ export default function App() {
     (item) => item.id === packageId,
   );
   const projectFolders = (library?.folders ?? []).slice().sort((a, b) =>
-    folderPath(a.id, library?.folders ?? []).localeCompare(folderPath(b.id, library?.folders ?? []), "de"));
+    folderPath(a.id, library?.folders ?? []).localeCompare(folderPath(b.id, library?.folders ?? []), locale));
   const filteredFolderPath = folderId === null ? null : folderPath(folderId, projectFolders);
   const actionsDisabled = !native || busy !== null;
   const audio = useAudioAnalysis({ library, query, revision, actionsDisabled, operationRunning, act, setNotice });
@@ -185,7 +186,7 @@ export default function App() {
             setPreviewGeneration((value) => value + 1);
             refreshCatalog();
           }
-          setNotice({ tone: notices.some((notice) => !notice.summary) ? "error" : "success", message: notices.map((notice) => notice.message).join(" ") });
+          setNotice({ tone: notices.some((notice) => !notice.summary) ? "error" : "success", message: notices.map((notice) => diagnostic(notice.message)).join(" ") });
         })
         .catch(() => {});
     };
@@ -241,12 +242,12 @@ export default function App() {
   }
 
   function createLibrary(chooseLocation: boolean) {
-    void act("Bibliothek wird angelegt …", async (isCurrent) => {
+    void act(tr("Bibliothek wird angelegt …"), async (isCurrent) => {
       const root = chooseLocation
         ? await open({
             directory: true,
             multiple: false,
-            title: "Leeren Ordner für die Bibliothek auswählen",
+            title: tr("Leeren Ordner für die Bibliothek auswählen"),
           })
         : null;
       if (!isCurrent() || (chooseLocation && !root)) return;
@@ -256,11 +257,11 @@ export default function App() {
   }
 
   function openLibrary() {
-    void act("Bibliothek wird geöffnet …", async (isCurrent) => {
+    void act(tr("Bibliothek wird geöffnet …"), async (isCurrent) => {
       const root = await open({
         directory: true,
         multiple: false,
-        title: "Bestehende Bibliothek öffnen",
+        title: tr("Bestehende Bibliothek öffnen"),
       });
       if (!isCurrent() || !root) return;
       const info = await invoke<LibraryInfo>("open_library", { root });
@@ -269,10 +270,10 @@ export default function App() {
   }
 
   function referenceFolder(archive?: ArchiveKind) {
-    void act("Externe Quelle wird eingelesen …", async () => {
-      const source = await open(archive === "zip" ? { multiple: false, filters: ZIP_FILTER, title: "ZIP-Paket ohne Entpacken einbinden" }
-        : archive === "unity" ? { multiple: false, filters: UNITY_FILTER, title: "Unity-Paket ohne Entpacken einbinden" }
-        : { directory: true, multiple: false, title: "Externen Asset-Ordner einbinden" });
+    void act(tr("Externe Quelle wird eingelesen …"), async () => {
+      const source = await open(archive === "zip" ? { multiple: false, filters: ZIP_FILTER, title: tr("ZIP-Paket ohne Entpacken einbinden") }
+        : archive === "unity" ? { multiple: false, filters: UNITY_FILTER, title: tr("Unity-Paket ohne Entpacken einbinden") }
+        : { directory: true, multiple: false, title: tr("Externen Asset-Ordner einbinden") });
       if (!source) return;
       // The backend tells ZIPs and Unity packages apart by their extension.
       const referenced = await invoke<AssetPackage>(archive ? "reference_zip" : "reference_folder", { source });
@@ -284,62 +285,62 @@ export default function App() {
       setText("");
       setOffset(0);
       setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: `${referenced.name} ${referenced.zip ? `als ${archiveName(referenced)}` : "extern"} eingebunden · ${number.format(referenced.assetCount)} Assets.` });
+      setNotice({ tone: "success", message: tr("{0} {1} eingebunden · {2} Assets.", referenced.name, referenced.zip ? tr("als {0}", archiveName(referenced)) : tr("extern"), number.format(referenced.assetCount)) });
     });
   }
 
   function refreshSources() {
-    void act("Quellen werden geprüft …", async () => {
+    void act(tr("Quellen werden geprüft …"), async () => {
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setRevision((value) => value + 1);
     });
   }
 
   function relinkSource(sourcePackage: AssetPackage) {
-    void act("Quelle wird neu verknüpft …", async () => {
-      const source = await open(sourcePackage.zip ? { multiple: false, filters: sourcePackage.unity ? UNITY_FILTER : ZIP_FILTER, title: `Verschobenes ursprüngliches ${archiveName(sourcePackage)} auswählen` }
-        : { directory: true, multiple: false, title: "Verschobenen ursprünglichen Quellordner auswählen" });
+    void act(tr("Quelle wird neu verknüpft …"), async () => {
+      const source = await open(sourcePackage.zip ? { multiple: false, filters: sourcePackage.unity ? UNITY_FILTER : ZIP_FILTER, title: tr("Verschobenes ursprüngliches {0} auswählen", archiveName(sourcePackage)) }
+        : { directory: true, multiple: false, title: tr("Verschobenen ursprünglichen Quellordner auswählen") });
       if (!source) return;
       await invoke<AssetPackage>("relink_source", { packageId: sourcePackage.id, source });
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: `${sourcePackage.name} neu verknüpft.` });
+      setNotice({ tone: "success", message: tr("{0} neu verknüpft.", sourcePackage.name) });
     });
   }
 
   function openFile(file: AssetFile, packageId: number, reveal: boolean) {
-    void act(reveal ? "Datei wird gezeigt …" : "Datei wird geöffnet …", async () => {
+    void act(reveal ? tr("Datei wird gezeigt …") : tr("Datei wird geöffnet …"), async () => {
       await invoke("open_file", { fileId: file.id, reveal });
       const archive = library?.packages.find((item) => item.id === packageId);
       if (archive?.zip) {
         const name = archiveName(archive);
-        setNotice({ tone: "success", message: `${file.originalFilename} ist eine Cache-Kopie aus dem ${name}. Änderungen daran werden nicht ins ${name} zurückgeschrieben.` });
+        setNotice({ tone: "success", message: tr("{0} ist eine Cache-Kopie aus dem {1}. Änderungen daran werden nicht ins {2} zurückgeschrieben.", file.originalFilename, name, name) });
       }
     });
   }
 
   function rescanPackage(id: number, name: string) {
-    void act("Paket wird neu eingelesen …", async () => {
+    void act(tr("Paket wird neu eingelesen …"), async () => {
       const summary = await invoke<RescanSummary>("rescan_package", { packageId: id });
       setLibrary(await invoke<LibraryInfo>("get_library"));
       bumpPreviewGeneration();
       setPreviewGeneration((value) => value + 1);
       setRevision((value) => value + 1);
-      const ambiguous = summary.ambiguous.length ? ` · Mehrdeutige Gruppen: ${summary.ambiguous.join(", ")}` : "";
-      setNotice({ tone: "success", message: `${name} neu eingelesen · ${number.format(summary.added)} neu, ${number.format(summary.changed)} geändert, ${number.format(summary.missing)} fehlen${ambiguous}.` });
+      const ambiguous = summary.ambiguous.length ? tr(" · Mehrdeutige Gruppen: {0}", summary.ambiguous.join(", ")) : "";
+      setNotice({ tone: "success", message: tr("{0} neu eingelesen · {1} neu, {2} geändert, {3} fehlen{4}.", name, number.format(summary.added), number.format(summary.changed), number.format(summary.missing), ambiguous) });
     });
   }
 
   function watchPackage(item: AssetPackage) {
-    void act(item.watched ? "Beobachtung wird beendet …" : "Ordner wird beobachtet …", async () => {
+    void act(item.watched ? tr("Beobachtung wird beendet …") : tr("Ordner wird beobachtet …"), async () => {
       await invoke("set_watched", { packageId: item.id, watched: !item.watched });
       setLibrary(await invoke<LibraryInfo>("get_library"));
-      setNotice({ tone: "success", message: item.watched ? `${item.name} wird nicht mehr beobachtet.` : `${item.name} wird beobachtet. Änderungen werden beim Öffnen der Bibliothek und bei Rückkehr zur App eingelesen.` });
+      setNotice({ tone: "success", message: item.watched ? tr("{0} wird nicht mehr beobachtet.", item.name) : tr("{0} wird beobachtet. Änderungen werden beim Öffnen der Bibliothek und bei Rückkehr zur App eingelesen.", item.name) });
     });
   }
 
   function trashItem(kind: "package" | "file", id: number, name: string) {
-    void act("Eintrag wird in den Papierkorb verschoben …", async () => {
+    void act(tr("Eintrag wird in den Papierkorb verschoben …"), async () => {
       await invoke(kind === "package" ? "trash_package" : "trash_file", kind === "package" ? { packageId: id } : { fileId: id });
       setSelected(null);
       setSelectedFileId(null);
@@ -351,16 +352,16 @@ export default function App() {
       setOffset(0);
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: `${name} in den Papierkorb verschoben.` });
+      setNotice({ tone: "success", message: tr("{0} in den Papierkorb verschoben.", name) });
     });
   }
 
   function restoreTrash(entry: TrashEntry) {
-    void act("Eintrag wird wiederhergestellt …", async () => {
+    void act(tr("Eintrag wird wiederhergestellt …"), async () => {
       await invoke("restore_trash", { trashId: entry.id });
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: `${entry.name} wiederhergestellt.` });
+      setNotice({ tone: "success", message: tr("{0} wiederhergestellt.", entry.name) });
     });
   }
 
@@ -372,12 +373,12 @@ export default function App() {
 
   function emptyTrash(entries: TrashEntry[]) {
     if (!entries.length) return;
-    void act("Papierkorb wird geleert …", async (isCurrent) => {
+    void act(tr("Papierkorb wird geleert …"), async (isCurrent) => {
       const packages = entries.filter((entry) => entry.fileId === null).length;
       const names = entries.slice(0, 8).map((entry) => `• ${entry.name}`).join("\n");
       const proceed = await confirm(
-        `${number.format(packages)} Pakete und ${number.format(entries.length - packages)} Dateien endgültig löschen?\n\n${names}${entries.length > 8 ? `\n… und ${entries.length - 8} weitere` : ""}\n\nImportierte Paketdaten werden von der Festplatte gelöscht. Bei externen Paketen werden nur die Katalogeinträge entfernt; die Originale bleiben unverändert. Annotationen und Projektzuordnungen gehen verloren. Dies kann nicht rückgängig gemacht werden.`,
-        { title: "Papierkorb leeren?", kind: "warning", okLabel: "Endgültig löschen", cancelLabel: "Abbrechen" },
+        tr("{0} Pakete und {1} Dateien endgültig löschen?\n\n{2}{3}\n\nImportierte Paketdaten werden von der Festplatte gelöscht. Bei externen Paketen werden nur die Katalogeinträge entfernt; die Originale bleiben unverändert. Annotationen und Projektzuordnungen gehen verloren. Dies kann nicht rückgängig gemacht werden.", number.format(packages), number.format(entries.length - packages), names, entries.length > 8 ? tr("\n… und {0} weitere", entries.length - 8) : ""),
+        { title: tr("Papierkorb leeren?"), kind: "warning", okLabel: tr("Endgültig löschen"), cancelLabel: tr("Abbrechen") },
       );
       if (!proceed || !isCurrent()) return;
       const result = await invoke<EmptiedTrash>("empty_trash");
@@ -386,8 +387,8 @@ export default function App() {
       setLibrary(info);
       setRevision((value) => value + 1);
       setNotice(result.diskErrors.length
-        ? { tone: "error", message: `Papierkorb geleert, aber ${result.diskErrors.length} Pfade konnten nicht von der Festplatte gelöscht werden: ${result.diskErrors.join("; ")}` }
-        : { tone: "success", message: `Papierkorb geleert: ${number.format(result.packages)} Pakete und ${number.format(result.files)} Dateien endgültig gelöscht.` });
+        ? { tone: "error", message: tr("Papierkorb geleert, aber {0} Pfade konnten nicht von der Festplatte gelöscht werden: {1}", result.diskErrors.length, result.diskErrors.map(diagnostic).join("; ")) }
+        : { tone: "success", message: tr("Papierkorb geleert: {0} Pakete und {1} Dateien endgültig gelöscht.", number.format(result.packages), number.format(result.files)) });
     });
   }
 
@@ -397,20 +398,20 @@ export default function App() {
   }
 
   function saveInfo(id: number, form: Record<keyof PackageInfo, string>) {
-    void act("Paketinfo wird gespeichert …", async () => {
+    void act(tr("Paketinfo wird gespeichert …"), async () => {
       await savePackageInfo(invoke, id, form);
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setInfoPackageId(null);
-      setNotice({ tone: "success", message: "Paketinfo gespeichert." });
+      setNotice({ tone: "success", message: tr("Paketinfo gespeichert.") });
     });
   }
 
   function createFolder(name: string, parentId: number | null) {
-    void act("Projektordner wird angelegt …", async () => {
+    void act(tr("Projektordner wird angelegt …"), async () => {
       await invoke<ProjectFolder>("create_folder", { name, parentId });
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setShowFolderDialog(false);
-      setNotice({ tone: "success", message: "Projektordner angelegt." });
+      setNotice({ tone: "success", message: tr("Projektordner angelegt.") });
     });
   }
 

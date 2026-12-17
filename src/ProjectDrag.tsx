@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef } from "react";
 import { Icon } from "./ui";
 
@@ -15,7 +16,7 @@ export default function ProjectDrag({ name, version, choose, drop }: {
     document.body.classList.remove("project-dragging");
   }
   useEffect(() => () => { if (start.current) clear(); }, []);
-  return <button className="project-drag" aria-label={name + " zum Projektordner ziehen"} title="Zum Projektordner ziehen oder klicken"
+  return <button className="project-drag" aria-label={tr("{0} zum Projektordner ziehen", name)} title={tr("Zum Projektordner ziehen oder klicken")}
     onPointerDown={event => {
       if (event.button !== 0) return;
       if (event.isTrusted) event.currentTarget.setPointerCapture(event.pointerId);

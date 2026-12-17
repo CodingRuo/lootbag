@@ -1,3 +1,5 @@
+import { errorMessage } from "./errorMessage.ts";
+import { tr, locale } from "./i18n.ts";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { mac } from "./ui.tsx";
@@ -46,7 +48,7 @@ export function TrashActions({ commands, onShow, children, label, disabled, onTr
       menu.current?.showPopover();
     }}>
       {children}
-      <button ref={button} className="icon-button" aria-label={`${label}: Aktionen`} aria-haspopup="menu"
+      <button ref={button} className="icon-button" aria-label={tr("{0}: Aktionen", label)} aria-haspopup="menu"
         disabled={disabled} popoverTarget={id} onClick={(event) => {
           onShow?.();
           const rect = event.currentTarget.getBoundingClientRect();
@@ -75,35 +77,35 @@ export function TrashActions({ commands, onShow, children, label, disabled, onTr
         {onOpenFile && [false, true].map((reveal) => <button key={String(reveal)} role="menuitem" className="neutral" disabled={disabled} onClick={() => {
           menu.current?.hidePopover();
           onOpenFile(reveal);
-        }}>{reveal ? mac ? "Im Finder zeigen" : "Im Explorer zeigen" : "Öffnen"}</button>)}
+        }}>{reveal ? mac ? tr("Im Finder zeigen") : tr("Im Explorer zeigen") : tr("Öffnen")}</button>)}
         {commands?.map(command => <button key={command.id} role="menuitem" className="neutral" disabled={disabled}
           onClick={() => { menu.current?.hidePopover(); command.run(); }}>{command.label}</button>)}
         {onEditInfo && <button role="menuitem" className="neutral" disabled={disabled} onClick={() => {
           menu.current?.hidePopover();
           onEditInfo();
-        }}>Paketinfo bearbeiten…</button>}
+        }}>{tr("Paketinfo bearbeiten…")}</button>}
         {onRescan && <button role="menuitem" className="neutral" disabled={disabled} onClick={() => {
           menu.current?.hidePopover();
           button.current?.focus();
           onRescan();
-        }}>Neu einlesen</button>}
+        }}>{tr("Neu einlesen")}</button>}
         {onWatch && <button role="menuitemcheckbox" aria-checked={watched} className="neutral" disabled={disabled} onClick={() => {
           menu.current?.hidePopover();
           button.current?.focus();
           onWatch();
-        }}>{watched ? "✓ " : ""}Ordner beobachten</button>}
+        }}>{watched ? "✓ " : ""}{tr("Ordner beobachten")}</button>}
         <button role="menuitem" disabled={disabled} onClick={() => {
           menu.current?.hidePopover();
           button.current?.focus();
           onTrash();
-        }}>In Papierkorb verschieben</button>
+        }}>{tr("In Papierkorb verschieben")}</button>
       </div>
     </div>
   );
 }
 
 const PAGE_SIZE = 40;
-const date = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" });
+const date = () => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" });
 
 export function TrashDialog({ root, revision, disabled, notice, onClose, onRestore, onEmpty }: {
   root: string;
@@ -134,7 +136,7 @@ export function TrashDialog({ root, revision, disabled, notice, onClose, onResto
       setEntries(result);
       setOffset((value) => value >= result.length ? 0 : value);
     }).catch((error: unknown) => {
-      if (active) setError(typeof error === "string" ? error : "Papierkorb konnte nicht geladen werden.");
+      if (active) setError(errorMessage(error, tr("Papierkorb konnte nicht geladen werden.")));
     }).finally(() => {
       if (active) setLoading(false);
     });
@@ -144,37 +146,37 @@ export function TrashDialog({ root, revision, disabled, notice, onClose, onResto
   return (
     <dialog ref={dialog} className="trash-dialog" aria-labelledby="trash-title" onCancel={onClose} onClose={onClose}>
       <div className="trash-heading">
-        <h2 id="trash-title">Papierkorb</h2>
+        <h2 id="trash-title">{tr("Papierkorb")}</h2>
         <div className="trash-row-actions">
-          <button className="button outlined" disabled={disabled || loading || !entries.length} onClick={() => onEmpty(entries)}>Papierkorb leeren</button>
-          <button className="button outlined" onClick={onClose}>Schließen</button>
+          <button className="button outlined" disabled={disabled || loading || !entries.length} onClick={() => onEmpty(entries)}>{tr("Papierkorb leeren")}</button>
+          <button className="button outlined" onClick={onClose}>{tr("Schließen")}</button>
         </div>
       </div>
-      <p className="detail-hint">Einträge lassen sich wiederherstellen; „Papierkorb leeren“ löscht endgültig.</p>
+      <p className="detail-hint">{tr("Einträge lassen sich wiederherstellen; „Papierkorb leeren“ löscht endgültig.")}</p>
       {notice && <p role={notice.tone === "error" ? "alert" : "status"} className={notice.tone === "error" ? "inline-error" : "detail-hint"}>{notice.message}</p>}
       {error ? <p role="alert" className="inline-error">{error}</p> : loading && !entries.length
-        ? <p role="status">Papierkorb wird geladen …</p> : entries.length ? <>
+        ? <p role="status">{tr("Papierkorb wird geladen …")}</p> : entries.length ? <>
           <div className="trash-scroll" aria-busy={loading}>
             <table className="sound-table">
-              <thead><tr><th scope="col">Eintrag</th><th scope="col">Gelöscht am</th><th scope="col">Aktion</th></tr></thead>
+              <thead><tr><th scope="col">{tr("Eintrag")}</th><th scope="col">{tr("Gelöscht am")}</th><th scope="col">{tr("Aktion")}</th></tr></thead>
               <tbody>{entries.slice(offset, offset + PAGE_SIZE).map((entry) => <tr key={entry.id}>
                 <td>
                   <strong>{entry.name}</strong>
-                  <span className="table-folder">{entry.fileId === null ? "Paket" : `Datei · ${entry.packageName} · ${entry.originalFolder || "Paketwurzel"}`}</span>
-                  {entry.parentTrashed && <span className="table-folder">Zuerst das Paket wiederherstellen.</span>}
+                  <span className="table-folder">{entry.fileId === null ? tr("Paket") : tr("Datei · {0} · {1}", entry.packageName, entry.originalFolder || tr("Paketwurzel"))}</span>
+                  {entry.parentTrashed && <span className="table-folder">{tr("Zuerst das Paket wiederherstellen.")}</span>}
                 </td>
-                <td>{date.format(new Date(entry.deletedAt * 1000))}</td>
+                <td>{date().format(new Date(entry.deletedAt * 1000))}</td>
                 <td><button className="button outlined" disabled={disabled || loading || entry.parentTrashed} onClick={() => onRestore(entry)}
-                  aria-label={`${entry.name} wiederherstellen`}>Wiederherstellen</button></td>
+                  aria-label={tr("{0} wiederherstellen", entry.name)}>{tr("Wiederherstellen")}</button></td>
               </tr>)}</tbody>
             </table>
           </div>
           <footer className="trash-pagination">
-            <span>{offset + 1}–{Math.min(offset + PAGE_SIZE, entries.length)} von {entries.length} Einträgen</span>
-            <button className="button outlined" disabled={loading || offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Vorherige Seite</button>
-            <button className="button outlined" disabled={loading || offset + PAGE_SIZE >= entries.length} onClick={() => setOffset(offset + PAGE_SIZE)}>Nächste Seite</button>
+            <span>{offset + 1}–{Math.min(offset + PAGE_SIZE, entries.length)} {tr("von")} {entries.length} {tr("Einträgen")}</span>
+            <button className="button outlined" disabled={loading || offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>{tr("Vorherige Seite")}</button>
+            <button className="button outlined" disabled={loading || offset + PAGE_SIZE >= entries.length} onClick={() => setOffset(offset + PAGE_SIZE)}>{tr("Nächste Seite")}</button>
           </footer>
-        </> : <p>Der Papierkorb ist leer.</p>}
+        </> : <p>{tr("Der Papierkorb ist leer.")}</p>}
     </dialog>
   );
 }

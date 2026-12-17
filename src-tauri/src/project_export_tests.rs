@@ -641,6 +641,20 @@ fn export_writes_credits_and_licence_fields_and_counts_packages_without_licence(
 }
 
 #[test]
+fn english_credits_preserve_original_names_and_flag_missing_licenses() {
+    let info = PackageInfo {
+        author: Some("Grüne Wiese".into()),
+        store: Some("Wald".into()),
+        ..Default::default()
+    };
+    let credits = BTreeMap::from([(("Paket".to_string(), 1), (&info, vec!["Bäume"]))]);
+    assert_eq!(
+        credits_text("Spiel", &credits, true),
+        "# Credits – Spiel\n\n## Paket\n\n- Creator: Grüne Wiese\n- License: not specified – please check\n- Store: Wald\n- Assets:\n  - Bäume\n"
+    );
+}
+
+#[test]
 fn credits_write_names_and_package_info_as_literal_markdown() {
     let info = PackageInfo {
         author: Some("![x](https://evil.example/p.png)\n# Owned".into()),
@@ -649,7 +663,7 @@ fn credits_write_names_and_package_info_as_literal_markdown() {
     };
     let credits = BTreeMap::from([(("[Pack]_1".to_string(), 1), (&info, vec!["a`b\\c-1.0+"]))]);
     assert_eq!(
-        credits_text("Game #1", &credits),
+        credits_text("Game #1", &credits, false),
         "# Credits – Game \\#1\n\n## \\[Pack\\]\\_1\n\n\
          - Urheber: \\!\\[x\\]\\(https://evil\\.example/p\\.png\\) \\# Owned\n\
          - Lizenz: \\<b\\>CC0\\</b\\> \\| \\*MIT\\* &amp;copy;\n- Assets:\n  - a\\`b\\\\c\\-1\\.0\\+\n"

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fileSrc } from "./fileSrc.ts";
@@ -32,14 +33,14 @@ export default function BlendPreview({ file }: { file: { id: number; originalFil
       setImage(preview.image);
       setZoom(imageFit(preview.image.naturalWidth, preview.image.naturalHeight, viewport.current?.clientWidth ?? 240, viewport.current?.clientHeight ?? 240));
     }).catch((reason: unknown) => {
-      if (active) setError(errorMessage(reason, "Das gespeicherte Blender-Bild ist nicht verfügbar."));
+      if (active) setError(errorMessage(reason, tr("Das gespeicherte Blender-Bild ist nicht verfügbar.")));
     });
     return () => { active = false; controller.abort(); release(); };
   }, [file.id, file.originalFilename]);
 
   useEffect(() => {
     if (!image || !viewport.current) return;
-    image.alt = `Gespeichertes Blender-Vorschaubild: ${file.originalFilename}`;
+    image.alt = tr("Gespeichertes Blender-Vorschaubild: {0}", file.originalFilename);
     viewport.current.appendChild(image);
     return () => image.remove();
   }, [image, file.originalFilename]);
@@ -52,15 +53,15 @@ export default function BlendPreview({ file }: { file: { id: number; originalFil
 
   return <>
     <div ref={viewport} className="image-viewport transparency-background" />
-    {!image && !error && <p className="detail-hint" role="status">Gespeichertes Blender-Bild wird geprüft …</p>}
+    {!image && !error && <p className="detail-hint" role="status">{tr("Gespeichertes Blender-Bild wird geprüft …")}</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
-    <p className="detail-hint">Gespeichertes Vorschaubild, keine 3D-Vorschau.</p>
+    <p className="detail-hint">{tr("Gespeichertes Vorschaubild, keine 3D-Vorschau.")}</p>
     {image && <>
-      <p className="detail-hint">{image.naturalWidth} × {image.naturalHeight} Pixel · Transparenz auf Schachbrett</p>
+      <p className="detail-hint">{image.naturalWidth} × {image.naturalHeight} {tr("Pixel · Transparenz auf Schachbrett")}</p>
       <div className="visual-controls">
-        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label="Blender-Bildzoom" type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
-        <div className="visual-buttons"><button className="button outlined" onClick={fit}>Einpassen</button><button className="button outlined" onClick={() => setZoom(1)}>100 %</button></div>
-        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />Pixelansicht</label>
+        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label={tr("Blender-Bildzoom")} type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
+        <div className="visual-buttons"><button className="button outlined" onClick={fit}>{tr("Einpassen")}</button><button className="button outlined" onClick={() => setZoom(1)}>100 %</button></div>
+        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />{tr("Pixelansicht")}</label>
       </div>
     </>}
   </>;

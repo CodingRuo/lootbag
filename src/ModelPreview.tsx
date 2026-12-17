@@ -1,3 +1,4 @@
+import { tr, locale, numberFormat } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { PerspectiveCamera, WebGLRenderer } from "three";
@@ -10,6 +11,8 @@ import { errorMessage } from "./errorMessage.ts";
 export type ModelExportSelection = { snapshotId: string; fileId: number; resourcePaths: string[] };
 
 type Playback = { animation: ModelAnimation; start: () => void; stop: () => void; render: () => void; sync: () => void };
+
+const seconds = numberFormat({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function ModelPreview({ file, onReady, visible = true }: {
   file: { id: number; originalFilename: string };
@@ -42,7 +45,7 @@ export default function ModelPreview({ file, onReady, visible = true }: {
       change(player.animation);
       setAnimationError("");
     } catch (reason) {
-      setAnimationError(errorMessage(reason, "Der Clip kann nicht abgespielt werden."));
+      setAnimationError(errorMessage(reason, tr("Der Clip kann nicht abgespielt werden.")));
     }
     if (player.animation.state.playing) player.start();
     else player.stop();
@@ -83,7 +86,7 @@ export default function ModelPreview({ file, onReady, visible = true }: {
         renderer = new WebGLRenderer({ antialias: true });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.domElement.tabIndex = 0;
-        renderer.domElement.setAttribute("aria-label", `3D-Modellvorschau: ${file.originalFilename}`);
+        renderer.domElement.setAttribute("aria-label", tr("3D-Modellvorschau: {0}", file.originalFilename));
         host.append(renderer.domElement);
         modelView = modelScene(loadedModel);
         const { scene } = modelView;
@@ -122,7 +125,7 @@ export default function ModelPreview({ file, onReady, visible = true }: {
             if (!totals.meshes) { animation.play(); start(); }
             sync();
           } catch (reason: unknown) {
-            setAnimationError(errorMessage(reason, "Diese Animation wird nicht unterstützt."));
+            setAnimationError(errorMessage(reason, tr("Diese Animation wird nicht unterstützt.")));
           }
         }
         fit.current = () => {
@@ -151,7 +154,7 @@ export default function ModelPreview({ file, onReady, visible = true }: {
         setStats(totals);
         if (!warnings.length && !replacements.length) onReady({ snapshotId: snapshot.snapshotId, fileId: snapshot.fileId, resourcePaths });
       } catch (reason: unknown) {
-        if (active) setErrors((previous) => [...previous, errorMessage(reason, "Die Modellvorschau ist nicht verfügbar.")]);
+        if (active) setErrors((previous) => [...previous, errorMessage(reason, tr("Die Modellvorschau ist nicht verfügbar."))]);
       } finally {
         if (active) setLoading(false);
         else { modelView?.dispose(); loadedModel?.dispose(); }
@@ -183,25 +186,25 @@ export default function ModelPreview({ file, onReady, visible = true }: {
 
   return <>
     <div ref={viewport} className="model-viewport" />
-    {loading && <p className="detail-hint" role="status">Modell und Ressourcen werden geladen …</p>}
-    {errors.length > 0 && <div className="inline-error" role="alert"><p>{stats ? "Modellvorschau mit fehlenden Ressourcen. Vollständiger Export nicht verfügbar." : "Die Modellvorschau ist unvollständig oder nicht verfügbar."}</p>
-      <ul>{errors.slice(0, 8).map((error) => <li key={error}>{error}</li>)}</ul>{errors.length > 8 && <p>Weitere {errors.length - 8} Ressourcenfehler.</p>}</div>}
-    {textureReplacements.length > 0 && <div className="inline-error" role="status"><p>Texturersatz nur für die Vorschau:</p>
+    {loading && <p className="detail-hint" role="status">{tr("Modell und Ressourcen werden geladen …")}</p>}
+    {errors.length > 0 && <div className="inline-error" role="alert"><p>{stats ? tr("Modellvorschau mit fehlenden Ressourcen. Vollständiger Export nicht verfügbar.") : tr("Die Modellvorschau ist unvollständig oder nicht verfügbar.")}</p>
+      <ul>{errors.slice(0, 8).map((error) => <li key={error}>{error}</li>)}</ul>{errors.length > 8 && <p>{tr("Weitere")} {errors.length - 8} {tr("Ressourcenfehler.")}</p>}</div>}
+    {textureReplacements.length > 0 && <div className="inline-error" role="status"><p>{tr("Texturersatz nur für die Vorschau:")}</p>
       <ul>{textureReplacements.slice(0, 8).map((replacement) => <li key={replacement}>{replacement}</li>)}</ul>
-      {textureReplacements.length > 8 && <p>Weitere {textureReplacements.length - 8} Ersatztexturen.</p>}
-      <p>Vollständiger Export gesperrt: das Modell referenziert PSD-Dateien.</p>
+      {textureReplacements.length > 8 && <p>{tr("Weitere")} {textureReplacements.length - 8} {tr("Ersatztexturen.")}</p>}
+      <p>{tr("Vollständiger Export gesperrt: das Modell referenziert PSD-Dateien.")}</p>
     </div>}
     {stats && <>
-      {animationError && <p className="inline-error" role="alert">Animationsvorschau nicht verfügbar: {animationError}</p>}
-      {skippedClips > 0 && <p className="inline-error" role="status">{skippedClips} {skippedClips === 1 ? "Clip" : "Clips"} übersprungen (leer oder ungültig)</p>}
-      {animationState && <section className="model-animation" aria-label="3D-Animation">
+      {animationError && <p className="inline-error" role="alert">{tr("Animationsvorschau nicht verfügbar:")} {animationError}</p>}
+      {skippedClips > 0 && <p className="inline-error" role="status">{skippedClips} {skippedClips === 1 ? "Clip" : "Clips"} {tr("übersprungen (leer oder ungültig)")}</p>}
+      {animationState && <section className="model-animation" aria-label={tr("3D-Animation")}>
         <div className="model-animation-fields">
-          <label>Animations-Clip
+          <label>{tr("Animations-Clip")}
             <select value={animationState.selected} onChange={(event) => changeAnimation((animation) => animation.select(Number(event.target.value)))}>
-              {clips.map((clip, index) => <option key={index} value={index}>{clip.name} · {clip.duration.toFixed(2)} s</option>)}
+              {clips.map((clip, index) => <option key={index} value={index}>{clip.name} · {seconds.format(clip.duration)} s</option>)}
             </select>
           </label>
-          <label>Geschwindigkeit
+          <label>{tr("Geschwindigkeit")}
             <select value={animationState.speed} onChange={(event) => changeAnimation((animation) => animation.setSpeed(Number(event.target.value)))}>
               {[0.25, 0.5, 1, 1.5, 2].map((speed) => <option key={speed} value={speed}>{speed}×</option>)}
             </select>
@@ -209,32 +212,32 @@ export default function ModelPreview({ file, onReady, visible = true }: {
         </div>
         <div className="model-animation-actions">
           <button className="button outlined" disabled={!visible} onClick={() => changeAnimation((animation) => animation.state.playing ? animation.pause() : animation.play())}>
-            {animationState.playing ? "Animation pausieren" : "Animation abspielen"}
+            {animationState.playing ? tr("Animation pausieren") : tr("Animation abspielen")}
           </button>
           <label><input type="checkbox" checked={animationState.loop} onChange={(event) => changeAnimation((animation) => animation.setLoop(event.target.checked))} /> Loop</label>
-          <button className="button outlined" aria-label="Kamera einpassen" onClick={() => fit.current?.()}>Einpassen</button>
+          <button className="button outlined" aria-label={tr("Kamera einpassen")} onClick={() => fit.current?.()}>{tr("Einpassen")}</button>
         </div>
-        <label className="model-animation-timeline"><span>Animationsposition
-            <output aria-label="Animations-Zeit">{animationState.time.toFixed(2)} / {animationState.duration.toFixed(2)} s</output></span>
+        <label className="model-animation-timeline"><span>{tr("Animationsposition")}
+            <output aria-label={tr("Animations-Zeit")}>{seconds.format(animationState.time)} / {seconds.format(animationState.duration)} s</output></span>
           <input type="range" min="0" max={animationState.duration} step="0.01" value={animationState.time}
             onChange={(event) => changeAnimation((animation) => animation.seek(Number(event.target.value)))} />
         </label>
       </section>}
       <details className="sprite-controls" open={!clips.length}>
-        <summary>Ansicht & Details</summary>
+        <summary>{tr("Ansicht & Details")}</summary>
         <div className="visual-buttons camera-controls">
-          <button className="button outlined" aria-label="Modell nach links drehen" onClick={() => controls.current?.rotateLeft(Math.PI / 8)}>←</button>
-          <button className="button outlined" aria-label="Modell nach rechts drehen" onClick={() => controls.current?.rotateLeft(-Math.PI / 8)}>→</button>
-          <button className="button outlined" aria-label="Modell nach oben drehen" onClick={() => controls.current?.rotateUp(Math.PI / 8)}>↑</button>
-          <button className="button outlined" aria-label="Modell nach unten drehen" onClick={() => controls.current?.rotateUp(-Math.PI / 8)}>↓</button>
-          <button className="button outlined" aria-label="Modell vergrößern" onClick={() => controls.current?.dollyIn(1 / 1.2)}>+</button>
-          <button className="button outlined" aria-label="Modell verkleinern" onClick={() => controls.current?.dollyOut(1 / 1.2)}>−</button>
-          <button className="button outlined" onClick={() => fit.current?.()}>Einpassen</button>
-          <button className="button outlined" onClick={() => controls.current?.reset()}>Zurücksetzen</button>
+          <button className="button outlined" aria-label={tr("Modell nach links drehen")} onClick={() => controls.current?.rotateLeft(Math.PI / 8)}>←</button>
+          <button className="button outlined" aria-label={tr("Modell nach rechts drehen")} onClick={() => controls.current?.rotateLeft(-Math.PI / 8)}>→</button>
+          <button className="button outlined" aria-label={tr("Modell nach oben drehen")} onClick={() => controls.current?.rotateUp(Math.PI / 8)}>↑</button>
+          <button className="button outlined" aria-label={tr("Modell nach unten drehen")} onClick={() => controls.current?.rotateUp(-Math.PI / 8)}>↓</button>
+          <button className="button outlined" aria-label={tr("Modell vergrößern")} onClick={() => controls.current?.dollyIn(1 / 1.2)}>+</button>
+          <button className="button outlined" aria-label={tr("Modell verkleinern")} onClick={() => controls.current?.dollyOut(1 / 1.2)}>−</button>
+          <button className="button outlined" onClick={() => fit.current?.()}>{tr("Einpassen")}</button>
+          <button className="button outlined" onClick={() => controls.current?.reset()}>{tr("Zurücksetzen")}</button>
         </div>
-        <p className="detail-hint">Ziehen dreht · Mausrad zoomt · Pfeiltasten verschieben, mit Shift drehen sie.</p>
-        <p className="detail-hint">{stats.meshes} Meshes · {stats.vertices.toLocaleString("de-DE")} Vertices · {stats.triangles.toLocaleString("de-DE")} Dreiecke{stats.bones > 0 && ` · ${stats.bones} Bones`}</p>
-        {!animationState && !animationError && <p className="detail-hint">Keine Animations-Clips.</p>}
+        <p className="detail-hint">{tr("Ziehen dreht · Mausrad zoomt · Pfeiltasten verschieben, mit Shift drehen sie.")}</p>
+        <p className="detail-hint">{stats.meshes} Meshes · {stats.vertices.toLocaleString(locale)} Vertices · {stats.triangles.toLocaleString(locale)} {tr("Dreiecke")}{stats.bones > 0 && tr(" · {0} Bones", stats.bones)}</p>
+        {!animationState && !animationError && <p className="detail-hint">{tr("Keine Animations-Clips.")}</p>}
       </details>
     </>}
   </>;

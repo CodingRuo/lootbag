@@ -1,14 +1,16 @@
 #import <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
 // Called synchronously on Tauri's main thread. The caller releases the copied path.
-char *select_import_path(void *parent) {
+char *select_import_path(void *parent, bool english) {
     @autoreleasepool {
         NSOpenPanel *panel = [NSOpenPanel openPanel];
-        panel.message = @"Ordner, ZIP- oder Unity-Paket zum Importieren auswählen";
-        panel.prompt = @"Auswählen";
+        panel.message = english ? @"Choose a folder, ZIP or Unity package to import"
+                                : @"Ordner, ZIP- oder Unity-Paket zum Importieren auswählen";
+        panel.prompt = english ? @"Choose" : @"Auswählen";
         panel.allowedContentTypes = @[UTTypeFolder, UTTypeZIP,
                                        [UTType typeWithFilenameExtension:@"unitypackage"]];
         panel.allowsOtherFileTypes = NO;

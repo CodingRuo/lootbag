@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, type ReactNode } from "react";
 import { assetKey } from "./imageWorkflows";
 import { Icon, type Asset, type CatalogPage } from "./ui";
@@ -52,11 +53,11 @@ export default function QuickLook({ page, selected, loading, select, changePage,
   return <WorkspaceDialog name="Schnellvorschau" close={close} className="quick-look">
     <div className="quick-content">
       <div className="quick-nav">
-        <strong>Schnellvorschau</strong>
-        <button className="icon-button" disabled={!previous} aria-label="Vorheriges Asset" onClick={() => step(-1)}><Icon name="back" /></button>
+        <strong>{tr("Schnellvorschau")}</strong>
+        <button className="icon-button" disabled={!previous} aria-label={tr("Vorheriges Asset")} onClick={() => step(-1)}><Icon name="back" /></button>
         <span role="status">{index < 0 ? "–" : position + 1} / {page?.total ?? 0}</span>
-        <button className="icon-button" disabled={!next} aria-label="Nächstes Asset" onClick={() => step(1)}><Icon name="arrow" /></button>
-        <button autoFocus className="icon-button" aria-label="Vorschau schließen" onClick={close}><Icon name="close" /></button>
+        <button className="icon-button" disabled={!next} aria-label={tr("Nächstes Asset")} onClick={() => step(1)}><Icon name="arrow" /></button>
+        <button autoFocus className="icon-button" aria-label={tr("Vorschau schließen")} onClick={close}><Icon name="close" /></button>
       </div>
       {children}
     </div>

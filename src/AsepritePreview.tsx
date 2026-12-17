@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fileSrc } from "./fileSrc.ts";
@@ -31,7 +32,7 @@ export default function AsepritePreview({ file }: { file: { id: number; original
       release = preview.release; setAnimation(preview);
       setZoom(imageFit(preview.width, preview.height, viewport.current?.clientWidth ?? 240, viewport.current?.clientHeight ?? 240));
     }).catch((reason: unknown) => {
-      if (active) setError(errorMessage(reason, "Die Aseprite-Datei ist nicht verfügbar."));
+      if (active) setError(errorMessage(reason, tr("Die Aseprite-Datei ist nicht verfügbar.")));
     });
     return () => { active = false; controller.abort(); release(); };
   }, [file.id, file.originalFilename]);
@@ -39,7 +40,7 @@ export default function AsepritePreview({ file }: { file: { id: number; original
   useEffect(() => {
     if (!current || !animation || !canvas.current) return;
     const context = canvas.current.getContext("2d");
-    if (!context) { setError("Die Aseprite-Bildvorschau ist in dieser Ansicht nicht verfügbar."); setPlaying(false); return; }
+    if (!context) { setError(tr("Die Aseprite-Bildvorschau ist in dieser Ansicht nicht verfügbar.")); setPlaying(false); return; }
     canvas.current.width = animation.width; canvas.current.height = animation.height;
     context.putImageData(new ImageData(new Uint8ClampedArray(current.buffer), animation.width, animation.height), 0, 0);
   }, [animation, current]);
@@ -52,22 +53,22 @@ export default function AsepritePreview({ file }: { file: { id: number; original
 
   return <>
     <div ref={viewport} className="image-viewport transparency-background">
-      <canvas ref={canvas} aria-label={`Aseprite-Frame: ${file.originalFilename}`} style={{ width: (animation?.width ?? 1) * zoom, height: (animation?.height ?? 1) * zoom, imageRendering: pixel ? "pixelated" : "auto" }} />
+      <canvas ref={canvas} aria-label={tr("Aseprite-Frame: {0}", file.originalFilename)} style={{ width: (animation?.width ?? 1) * zoom, height: (animation?.height ?? 1) * zoom, imageRendering: pixel ? "pixelated" : "auto" }} />
     </div>
-    {!animation && !error && <p className="detail-hint" role="status">Aseprite-Layer und Frames werden geprüft …</p>}
+    {!animation && !error && <p className="detail-hint" role="status">{tr("Aseprite-Layer und Frames werden geprüft …")}</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
     {animation && current && <>
       <div className="visual-buttons">
-        <button className="button outlined" disabled={count < 2 || Boolean(error)} onClick={() => setPlaying((value) => !value)}>{playing ? "Pausieren" : "Animation abspielen"}</button>
-        <button className="button outlined" onClick={() => seek((frame + 1) % count)}>Nächstes Bild</button>
-        <button className="button outlined" onClick={() => seek(0)}>Erstes Bild</button>
+        <button className="button outlined" disabled={count < 2 || Boolean(error)} onClick={() => setPlaying((value) => !value)}>{playing ? tr("Pausieren") : tr("Animation abspielen")}</button>
+        <button className="button outlined" onClick={() => seek((frame + 1) % count)}>{tr("Nächstes Bild")}</button>
+        <button className="button outlined" onClick={() => seek(0)}>{tr("Erstes Bild")}</button>
       </div>
-      <label>Animationsposition<input aria-label="Aseprite-Frame" type="range" min="0" max={count - 1} step="1" value={frame} onChange={(event) => seek(Number(event.target.value))} /></label>
-      <p className="detail-hint" role="status">Bild {frame + 1} / {count} · {current.durationMs} ms · {animation.width} × {animation.height} Pixel</p>
+      <label>{tr("Animationsposition")}<input aria-label={tr("Aseprite-Frame")} type="range" min="0" max={count - 1} step="1" value={frame} onChange={(event) => seek(Number(event.target.value))} /></label>
+      <p className="detail-hint" role="status">{tr("Bild")} {frame + 1} / {count} · {current.durationMs} ms · {animation.width} × {animation.height} {tr("Pixel")}</p>
       <div className="visual-controls">
-        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label="Aseprite-Zoom" type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
-        <div className="visual-buttons"><button className="button outlined" onClick={fit}>Einpassen</button><button className="button outlined" onClick={() => setZoom(1)}>100 %</button></div>
-        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />Pixelansicht</label>
+        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label={tr("Aseprite-Zoom")} type="range" min="0.01" max="8" step="0.01" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
+        <div className="visual-buttons"><button className="button outlined" onClick={fit}>{tr("Einpassen")}</button><button className="button outlined" onClick={() => setZoom(1)}>100 %</button></div>
+        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />{tr("Pixelansicht")}</label>
       </div>
     </>}
   </>;

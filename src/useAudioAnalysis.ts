@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { errorMessage } from "./errorMessage.ts";
@@ -50,7 +51,7 @@ export function useAudioAnalysis({ library, query, revision, actionsDisabled, op
         query: { text, packageId, folderId, originalFolder, format, kind, workflow, tag, offset: 0, limit: PAGE_SIZE },
       });
       if (!ownsAudioAnalysis(owner)) return;
-      if (prepared.requestId !== owner.requestId) throw new Error("Die Analysevorbereitung gehört nicht zum aktuellen Auftrag.");
+      if (prepared.requestId !== owner.requestId) throw new Error(tr("Die Analysevorbereitung gehört nicht zum aktuellen Auftrag."));
       setAudioAnalysis({ requestId: owner.requestId, phase: "prepared", total: prepared.total, progress: null, stopping: false, message: null });
     } catch (error: unknown) {
       if (ownsAudioAnalysis(owner)) setAudioAnalysis({ requestId: owner.requestId, phase: "failed", total: 0, progress: null, stopping: false, message: errorMessage(error) });
@@ -61,7 +62,7 @@ export function useAudioAnalysis({ library, query, revision, actionsDisabled, op
     const owner = audioAnalysisOwner.current;
     const prepared = audioAnalysis;
     if (!owner || !ownsAudioAnalysis(owner) || prepared?.phase !== "prepared" || prepared.requestId !== owner.requestId || prepared.total === 0) return;
-    void act("Sounds im Suchbereich werden analysiert …", async () => {
+    void act(tr("Sounds im Suchbereich werden analysiert …"), async () => {
       const initial: AudioAnalysisProgress = { requestId: owner.requestId, total: prepared.total, processed: 0, ready: 0, errors: 0, skipped: 0, cancelled: false };
       setAudioAnalysis({ ...prepared, phase: "running", progress: initial });
       const progress = new Channel<AudioAnalysisProgress>();
@@ -74,7 +75,7 @@ export function useAudioAnalysis({ library, query, revision, actionsDisabled, op
       try {
         const result = await invoke<AudioAnalysisProgress>("run_audio_analysis", { requestId: owner.requestId, progress });
         if (!ownsAudioAnalysis(owner)) return;
-        if (result.requestId !== owner.requestId) throw new Error("Das Analyseergebnis gehört nicht zum aktuellen Auftrag.");
+        if (result.requestId !== owner.requestId) throw new Error(tr("Das Analyseergebnis gehört nicht zum aktuellen Auftrag."));
         setAudioAnalysis({ ...prepared, phase: "completed", progress: result, stopping: false });
         if (result.ready + result.errors > 0) setAudioResultsStale(true);
       } catch (error: unknown) {
@@ -95,7 +96,7 @@ export function useAudioAnalysis({ library, query, revision, actionsDisabled, op
     try {
       await invoke("cancel_audio_analysis", { requestId: owner.requestId });
     } catch (error: unknown) {
-      if (ownsAudioAnalysis(owner)) setAudioAnalysis((previous) => previous?.phase === "running" ? { ...previous, stopping: false, message: `Abbruch nicht möglich: ${errorMessage(error)}` } : previous);
+      if (ownsAudioAnalysis(owner)) setAudioAnalysis((previous) => previous?.phase === "running" ? { ...previous, stopping: false, message: tr("Abbruch nicht möglich: {0}", errorMessage(error)) } : previous);
     }
   }
 

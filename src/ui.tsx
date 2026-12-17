@@ -1,3 +1,4 @@
+import { tr, numberFormat } from "./i18n.ts";
 import type { Dispatch, SetStateAction } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import type { AudioMetadata } from "./AudioPreview";
@@ -74,14 +75,14 @@ export type CatalogType = "" | keyof KindCounts;
 // query_catalog kinds: "animation" selects animation-only model files (their asset kind stays "model").
 export type QueryKind = AssetKind | "animation";
 export const CATALOG_TYPES: { value: CatalogType; label: string; icon: keyof typeof icons }[] = [
-  { value: "", label: "Alle Assets", icon: "library" },
+  { value: "", get label() { return tr("Alle Assets"); }, icon: "library" },
   { value: "sound", label: "Sounds", icon: "sound" },
-  { value: "image", label: "Bilder", icon: "image" },
-  { value: "spriteSequence", label: "Sprite-Sequenzen", icon: "sprite" },
-  { value: "material", label: "Materialien", icon: "material" },
-  { value: "model", label: "3D-Modelle", icon: "model" },
-  { value: "animation", label: "Animationen", icon: "animation" },
-  { value: "font", label: "Schriften", icon: "font" },
+  { value: "image", get label() { return tr("Bilder"); }, icon: "image" },
+  { value: "spriteSequence", get label() { return tr("Sprite-Sequenzen"); }, icon: "sprite" },
+  { value: "material", get label() { return tr("Materialien"); }, icon: "material" },
+  { value: "model", get label() { return tr("3D-Modelle"); }, icon: "model" },
+  { value: "animation", get label() { return tr("Animationen"); }, icon: "animation" },
+  { value: "font", get label() { return tr("Schriften"); }, icon: "font" },
 ];
 export type CatalogPage = {
   items: Asset[];
@@ -122,11 +123,11 @@ export const PAGE_SIZE = 100;
 export const native = isTauri();
 // macOS has one native picker for folder or ZIP; other systems pick them with separate buttons.
 export const mac = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);
-export const ZIP_FILTER = [{ name: "ZIP-Archiv", extensions: ["zip"] }];
-export const UNITY_FILTER = [{ name: "Unity-Paket", extensions: ["unitypackage"] }];
+export const ZIP_FILTER = [{ get name() { return tr("ZIP-Archiv"); }, extensions: ["zip"] }];
+export const UNITY_FILTER = [{ get name() { return tr("Unity-Paket"); }, extensions: ["unitypackage"] }];
 export type ArchiveKind = "zip" | "unity";
-export const archiveName = (source: AssetPackage) => source.unity ? "Unity-Paket" : "ZIP";
-export const number = new Intl.NumberFormat("de-DE");
+export const archiveName = (source: AssetPackage) => source.unity ? tr("Unity-Paket") : "ZIP";
+export const number = numberFormat();
 const icons = {
   folder: <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z" />,
   plus: <path d="M12 5v14M5 12h14" />,
@@ -190,8 +191,9 @@ export function Icon({ name }: { name: keyof typeof icons }) {
   );
 }
 
+const byteSize = numberFormat({ maximumFractionDigits: 1 });
 export function bytes(value: number) {
   const units = ["B", "KB", "MB", "GB", "TB"];
   const index = Math.min(units.length - 1, Math.max(0, Math.floor(Math.log(value || 1) / Math.log(1024))));
-  return `${new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(value / 1024 ** index)} ${units[index]}`;
+  return `${byteSize.format(value / 1024 ** index)} ${units[index]}`;
 }

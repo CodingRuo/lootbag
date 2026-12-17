@@ -96,3 +96,9 @@
 .quick-look .detail-shortcuts { float: right; }
 .quick-look :is(.image-viewport, .model-viewport) { height: clamp(270px, 54dvh, 860px); }
 .quick-look .export-area { display: none; }
+.language-control { display: flex; flex: none; margin-left: auto; padding: 2px; border: 1px solid var(--control-line); border-radius: 6px; }
+.language-control button { padding: 7px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: 600 11px var(--mono); }
+.language-control button:hover { color: var(--fg); background: var(--hover); }
+.language-control [aria-pressed=true] { color: var(--accent); background: #1b3833; }
+.topbar:has(.search-box) .language-control { margin-left: 0; }
+@media (max-width: 1140px) { .topbar { gap: 12px; } .topbar-actions { gap: 6px; } }

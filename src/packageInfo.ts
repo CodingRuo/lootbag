@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 // Package record (shop, licence, author …): field labels, saving and the inspector summary (testable without Tauri).
 export type PackageInfo = {
   store: string | null;
@@ -13,13 +14,13 @@ export type PackageInfoDetails = PackageInfo & { licenseFiles: string[]; license
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 
 export const PACKAGE_INFO_FIELDS: { key: keyof PackageInfo; label: string; max: number }[] = [
-  { key: "store", label: "Shop", max: 200 },
+  { key: "store", get label() { return tr("Shop"); }, max: 200 },
   { key: "url", label: "Link", max: 2048 },
-  { key: "license", label: "Lizenz", max: 200 },
-  { key: "author", label: "Urheber", max: 200 },
-  { key: "purchased", label: "Gekauft am", max: 10 },
+  { key: "license", get label() { return tr("Lizenz"); }, max: 200 },
+  { key: "author", get label() { return tr("Urheber"); }, max: 200 },
+  { key: "purchased", get label() { return tr("Gekauft am"); }, max: 10 },
   { key: "version", label: "Version", max: 200 },
-  { key: "notes", label: "Notizen", max: 2000 },
+  { key: "notes", get label() { return tr("Notizen"); }, max: 2000 },
 ];
 
 // Empty inputs are saved as null; the backend trims and validates.

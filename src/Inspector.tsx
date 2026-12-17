@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { assetCommands } from "./CatalogCommands";
 import type { Workspace } from "./useWorkspace";
 import { useEffect, useState } from "react";
@@ -80,7 +81,7 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
 
   // Opens a copy in the inspector even when it is not on the current catalog page.
   function showCopy(copy: DuplicateCopy) {
-    void act("Kopie wird geöffnet …", async () => {
+    void act(tr("Kopie wird geöffnet …"), async () => {
       const page = await invoke<{ items: Asset[] }>("query_catalog", { audioCriteria: null, query: { assetId: copy.assetId, offset: 0, limit: 1 } });
       if (!page.items[0]) return;
       setSelected(page.items[0]);
@@ -95,9 +96,9 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
     if (requiresModelBundle(selectedFile) || selected?.imageGroup) {
       if (!selection || selection.fileId !== selectedFile.id) return;
       const group = selected?.imageGroup;
-      const label = group?.workflow === "material" ? "Material-Set" : group ? "Sprite-Sequenz" : "Modellpaket";
-      void act(`${label} wird exportiert …`, async () => {
-        const parent = await open({ directory: true, multiple: false, title: `Projektordner für ${label} auswählen` });
+      const label = group?.workflow === "material" ? tr("Material-Set") : group ? tr("Sprite-Sequenz") : tr("Modellpaket");
+      void act(tr("{0} wird exportiert …", label), async () => {
+        const parent = await open({ directory: true, multiple: false, title: tr("Projektordner für {0} auswählen", label) });
         if (!parent) return;
         const stem = (group?.name ?? selectedFile.originalFilename.replace(/\.[^.]+$/, "")).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/g, "").slice(0, 128) || "Asset";
         const suffix = group?.workflow === "material" ? "material" : group ? "sprites" : "model";
@@ -107,15 +108,15 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
           resourcePaths: selection.resourcePaths,
           destination: `${parent.replace(/[\\/]+$/g, "")}/${stem}-${suffix}`,
         });
-        if (result.status === "exported") setNotice({ tone: "success", message: `${label} exportiert: ${result.path}` });
+        if (result.status === "exported") setNotice({ tone: "success", message: tr("{0} exportiert: {1}", label, result.path) });
       });
       return;
     }
-    void act("Asset wird exportiert …", async () => {
+    void act(tr("Asset wird exportiert …"), async () => {
       const destination = await save({
-        title: selectedFile.format === "BLEND" ? "Nur die Blender-Originaldatei exportieren" : "Asset in dein Spielprojekt exportieren",
+        title: selectedFile.format === "BLEND" ? tr("Nur die Blender-Originaldatei exportieren") : tr("Asset in dein Spielprojekt exportieren"),
         defaultPath: selectedFile.originalFilename,
-        filters: [{ name: `${selectedFile.format}-Datei`, extensions: selectedFile.format === "JPEG" ? ["jpg", "jpeg"] : selectedFile.format === "ASEPRITE" ? ["ase", "aseprite"] : [selectedFile.format.toLowerCase()] }],
+        filters: [{ name: tr("{0}-Datei", selectedFile.format), extensions: selectedFile.format === "JPEG" ? ["jpg", "jpeg"] : selectedFile.format === "ASEPRITE" ? ["ase", "aseprite"] : [selectedFile.format.toLowerCase()] }],
       });
       let result = await invoke<ExportResult>("export_asset", {
         fileId: selectedFile.id,
@@ -124,12 +125,12 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
       });
       if (result.status === "replacementRequired") {
         const replace = await confirm(
-          `Am gewählten Ziel existiert bereits eine Datei. Möchtest du sie durch ${selectedFile.originalFilename} ersetzen?`,
+          tr("Am gewählten Ziel existiert bereits eine Datei. Möchtest du sie durch {0} ersetzen?", selectedFile.originalFilename),
           {
-            title: "Datei ersetzen?",
+            title: tr("Datei ersetzen?"),
             kind: "warning",
-            okLabel: "Ersetzen",
-            cancelLabel: "Abbrechen",
+            okLabel: tr("Ersetzen"),
+            cancelLabel: tr("Abbrechen"),
           },
         );
         if (!replace) return;
@@ -140,7 +141,7 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
         });
       }
       if (result.status === "exported")
-        setNotice({ tone: "success", message: `Exportiert: ${result.path}` });
+        setNotice({ tone: "success", message: tr("Exportiert: {0}", result.path) });
     });
   }
 
@@ -150,17 +151,17 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
   function saveAssetAnnotations(name: string | undefined, tags: string[]) {
     if (!selected || name === undefined) return;
     const assetId = selected.id;
-    void act("Annotationen werden gespeichert …", async () => {
+    void act(tr("Annotationen werden gespeichert …"), async () => {
       await invoke("annotate_asset", { assetId, name, tags });
       setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: "Asset-Name und Tags gespeichert." });
+      setNotice({ tone: "success", message: tr("Asset-Name und Tags gespeichert.") });
     });
   }
 
   function correctGrouping(targetAssetId: number | null) {
     if (!file) return;
     const chosen = file;
-    void act("Variantenzuordnung wird gespeichert …", async () => {
+    void act(tr("Variantenzuordnung wird gespeichert …"), async () => {
       let assetId: number;
       if (targetAssetId === null) {
         assetId = await invoke<number>("split_variant", { fileId: chosen.id });
@@ -174,29 +175,29 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setRevision((value) => value + 1);
       setNotice({ tone: "success", message: targetAssetId === null
-        ? `${chosen.originalFilename} als eigenes Asset abgespalten.`
-        : `${chosen.originalFilename} neu zugeordnet.` });
+        ? tr("{0} als eigenes Asset abgespalten.", chosen.originalFilename)
+        : tr("{0} neu zugeordnet.", chosen.originalFilename) });
     });
   }
 
   function changeFolderMembership(id: number, add: boolean) {
     if (!selected) return;
     const assetId = selected.id;
-    void act("Ordnerzuordnung wird gespeichert …", async () => {
+    void act(tr("Ordnerzuordnung wird gespeichert …"), async () => {
       await invoke(add ? "add_to_folder" : "remove_from_folder", { folderId: id, assetId });
       setLibrary(await invoke<LibraryInfo>("get_library"));
       setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: add ? "Asset dem Projektordner hinzugefügt." : "Ordnerverknüpfung entfernt." });
+      setNotice({ tone: "success", message: add ? tr("Asset dem Projektordner hinzugefügt.") : tr("Ordnerverknüpfung entfernt.") });
     });
   }
 
   function changeFolderMember(member: FolderMember) {
     if (!selected) return;
     const assetId = selected.id;
-    void act("Projektzuordnung wird gespeichert …", async () => {
+    void act(tr("Projektzuordnung wird gespeichert …"), async () => {
       await saveFolderMember(invoke, assetId, member);
       setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: "Rolle und Variante gespeichert." });
+      setNotice({ tone: "success", message: tr("Rolle und Variante gespeichert.") });
     });
   }
 
@@ -212,23 +213,23 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
         refreshCatalog();
       } catch (reason) { setNotice({tone:"error", message:errorMessage(reason)}); }
       finally { setFetching(null); }
-    }}>{fetching === file.id ? "Lädt …" : requiresModelBundle(file) || selected?.imageGroup
-      ? "Alle fehlenden Dateien des Pakets laden" : "Datei laden · " + bytes(file.sizeBytes)}</button>
+    }}>{fetching === file.id ? tr("Lädt …") : requiresModelBundle(file) || selected?.imageGroup
+      ? tr("Alle fehlenden Dateien des Pakets laden") : tr("Datei laden · ") + bytes(file.sizeBytes)}</button>
   ) : null;
 
   return (
-    <aside className="detail" aria-label="Ausgewähltes Asset">
+    <aside className="detail" aria-label={tr("Ausgewähltes Asset")}>
       {selected && file ? (
         <>
           <div className="detail-heading">
             <div className="detail-shortcuts">
-              <button className="icon-button favorite" title="Favorit" aria-label="Favorit" aria-pressed={query.favorites.includes(selected.id)}
+              <button className="icon-button favorite" title={tr("Favorit")} aria-label={tr("Favorit")} aria-pressed={query.favorites.includes(selected.id)}
                 onClick={() => query.favorite(selected)}><Icon name="star" /></button>
-              {ws.overlay !== "preview" && <button className="text-button" title="Leertaste"
-                onClick={() => { query.record(selected); ws.setOverlay("preview"); }}>Schnellvorschau</button>}
+              {ws.overlay !== "preview" && <button className="text-button" title={tr("Leertaste")}
+                onClick={() => { query.record(selected); ws.setOverlay("preview"); }}>{tr("Schnellvorschau")}</button>}
             </div>
             <TrashActions commands={ws.overlay === "preview" ? undefined : assetCommands(ws, query, selected, file, setNotice)}
-              className="detail-file-actions" label={`Datei ${file.originalFilename}`} disabled={actionsDisabled}
+              className="detail-file-actions" label={tr("Datei {0}", file.originalFilename)} disabled={actionsDisabled}
               onTrash={() => trashItem("file", file.id, file.originalFilename)}
               onOpenFile={file.sourcePreview ? undefined : (reveal) => openFile(file, selected.packageId, reveal)}>
               <div className="detail-title">
@@ -237,22 +238,22 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
                   <p>{file.originalFilename}</p>}
               </div>
             </TrashActions>
-            <p className="detail-source">{selected.packageName} · {format}{file.sourcePreview && " · Vorschau aus Quellordner"}</p>
-            {!selected.imageGroup && selected.files.length > 1 && <section className="variants" aria-label="Formatvarianten">
+            <p className="detail-source">{selected.packageName} · {format}{file.sourcePreview && tr(" · Vorschau aus Quellordner")}</p>
+            {!selected.imageGroup && selected.files.length > 1 && <section className="variants" aria-label={tr("Formatvarianten")}>
               <label>
-                Formatvariante für Vorschau und Export
-                <select aria-label="Formatvariante für Vorschau und Export" value={file.id} onChange={(event) => setSelectedFileId(Number(event.target.value))}>
+                {tr("Formatvariante für Vorschau und Export")}
+                <select aria-label={tr("Formatvariante für Vorschau und Export")} value={file.id} onChange={(event) => setSelectedFileId(Number(event.target.value))}>
                   {selected.files.map((item) => (
-                    <option key={item.id} value={item.id}>{item.format} · {item.originalFilename} · {item.originalFolder || "Paketwurzel"}{audioFilterCount > 0 && item.id === selected.files[0]?.id ? " · Filtertreffer" : ""}</option>
+                    <option key={item.id} value={item.id}>{item.format} · {item.originalFilename} · {item.originalFolder || tr("Paketwurzel")}{audioFilterCount > 0 && item.id === selected.files[0]?.id ? tr(" · Filtertreffer") : ""}</option>
                   ))}
                 </select>
               </label>
             </section>}
             {audioFilterCount > 0 && !queryLoading && !queryError && <p className="detail-hint" role="status">{file.id === selected.files[0]?.id
-              ? "Gefundene Variante laut gespeicherter Analyse."
-              : "Andere Variante: erfüllt die Audiofilter eventuell nicht."}</p>}
+              ? tr("Gefundene Variante laut gespeicherter Analyse.")
+              : tr("Andere Variante: erfüllt die Audiofilter eventuell nicht.")}</p>}
           </div>
-          <div className="inspector-tabs" role="tablist" aria-label="Asset-Details" onKeyDown={(event) => {
+          <div className="inspector-tabs" role="tablist" aria-label={tr("Asset-Details")} onKeyDown={(event) => {
             const current = (event.target as HTMLElement).getAttribute("data-inspector-tab") as InspectorTab | null;
             if (!current) return;
             const next = nextInspectorTab(current, event.key);
@@ -262,17 +263,17 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
             target?.focus(); target?.click();
           }}>
             <button id="preview-tab" data-inspector-tab="preview" role="tab" aria-selected={inspectorTab === "preview"} aria-controls="preview-panel"
-              tabIndex={inspectorTab === "preview" ? 0 : -1} onClick={() => setInspectorTab("preview")}>Vorschau</button>
+              tabIndex={inspectorTab === "preview" ? 0 : -1} onClick={() => setInspectorTab("preview")}>{tr("Vorschau")}</button>
             <button id="properties-tab" data-inspector-tab="properties" role="tab" aria-selected={inspectorTab === "properties"} aria-controls="properties-panel"
-              tabIndex={inspectorTab === "properties" ? 0 : -1} onClick={() => setInspectorTab("properties")}>Eigenschaften</button>
+              tabIndex={inspectorTab === "properties" ? 0 : -1} onClick={() => setInspectorTab("properties")}>{tr("Eigenschaften")}</button>
             <button id="origin-tab" data-inspector-tab="origin" role="tab" aria-selected={inspectorTab === "origin"} aria-controls="origin-panel"
-              tabIndex={inspectorTab === "origin" ? 0 : -1} onClick={() => setInspectorTab("origin")}>Herkunft</button>
+              tabIndex={inspectorTab === "origin" ? 0 : -1} onClick={() => setInspectorTab("origin")}>{tr("Herkunft")}</button>
           </div>
           <div className="inspector-scroll">
             <section id="preview-panel" className="inspector-panel preview" role="tabpanel" aria-labelledby="preview-tab" hidden={inspectorTab !== "preview"} tabIndex={0}>
               <div className="section-heading">
-                <h3>{selected.imageGroup ? selected.imageGroup.workflow === "material" ? "Material-Vorschau" : "Sprite-Animation" : file.kind === "font" ? "Schriftprobe" : file.kind === "sound" ? "Anhören" : file.kind === "image" ? file.format === "ASEPRITE" ? "Aseprite-Animation" : "Bild & Spritesheet" : file.format === "BLEND" ? "Gespeichertes Blender-Bild" : isAnimationOnly(file) ? "Animation" : "3D-Vorschau"}</h3>
-                <span>{selected.imageGroup ? `${selected.imageGroup.fileCount} Originaldateien` : file.format === "BLEND" ? "Eingebettetes Bild" : "Originaldatei"}</span>
+                <h3>{selected.imageGroup ? selected.imageGroup.workflow === "material" ? tr("Material-Vorschau") : tr("Sprite-Animation") : file.kind === "font" ? tr("Schriftprobe") : file.kind === "sound" ? tr("Anhören") : file.kind === "image" ? file.format === "ASEPRITE" ? tr("Aseprite-Animation") : tr("Bild & Spritesheet") : file.format === "BLEND" ? tr("Gespeichertes Blender-Bild") : isAnimationOnly(file) ? "Animation" : tr("3D-Vorschau")}</h3>
+                <span>{selected.imageGroup ? tr("{0} Originaldateien", selected.imageGroup.fileCount) : file.format === "BLEND" ? tr("Eingebettetes Bild") : tr("Originaldatei")}</span>
               </div>
               {!file.available && downloadButton ? downloadButton : selected.imageGroup ? <ImageGroupPreview
                 key={`${previewKey}:${selected.imageGroup.workflow}`} fileId={file.id}
@@ -303,22 +304,22 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
                 onAssign={correctGrouping}
               />
               <section className="annotations" aria-labelledby="annotations-title">
-                <h3 id="annotations-title">Name & Tags</h3>
+                <h3 id="annotations-title">{tr("Name & Tags")}</h3>
                 <AnnotationEditor
                   key={`${library.root}:${selected.id}`}
                   name={selected.name}
                   tags={selected.tags}
-                  label="Asset annotieren"
+                  label={tr("Asset annotieren")}
                   disabled={actionsDisabled}
                   onSave={saveAssetAnnotations}
                 />
                 {selectedPackage?.tags.length ? (
-                  <p className="detail-hint">Paket-Tags: {selectedPackage.tags.join(", ")}</p>
+                  <p className="detail-hint">{tr("Paket-Tags:")} {selectedPackage.tags.join(", ")}</p>
                 ) : null}
                 {autoTags.length ? (
-                  <p className="detail-hint auto-tags" aria-label="Auto-Tags">Auto-Tags:
+                  <p className="detail-hint auto-tags" aria-label={tr("Auto-Tags")}>{tr("Auto-Tags:")}
                     {autoTags.map((tag) => <button key={tag} type="button" className="auto-tag" disabled={actionsDisabled}
-                      title={`„${tag}“ als Tag übernehmen`} aria-label={`Auto-Tag ${tag} übernehmen`}
+                      title={tr("„{0}“ als Tag übernehmen", tag)} aria-label={tr("Auto-Tag {0} übernehmen", tag)}
                       onClick={() => saveAssetAnnotations(selected.name, [...selected.tags, tag])}>{tag}</button>)}
                   </p>
                 ) : null}
@@ -328,28 +329,28 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
             </section>
             <section id="origin-panel" className="inspector-panel" role="tabpanel" aria-labelledby="origin-tab" hidden={inspectorTab !== "origin"} tabIndex={0}>
               <section className="provenance" aria-labelledby="origin-title">
-                <h3 id="origin-title">Herkunft & Datei</h3>
+                <h3 id="origin-title">{tr("Herkunft & Datei")}</h3>
                 <dl>
                   <div>
-                    <dt>Paket</dt>
+                    <dt>{tr("Paket")}</dt>
                     <dd>{selected.packageName}</dd>
                   </div>
                   {facts.map((fact) => <div key={fact.key}>
                     <dt>{fact.label}</dt>
                     <dd className={fact.key === "url" ? "source-path" : ""}>{fact.value}</dd>
                     {fact.key === "url" && <dd><button className="text-button" onClick={() => void navigator.clipboard.writeText(fact.value)
-                      .then(() => setNotice({ tone: "success", message: "Link kopiert." }), () => setNotice({ tone: "error", message: "Link konnte nicht kopiert werden." }))}>Link kopieren</button></dd>}
+                      .then(() => setNotice({ tone: "success", message: tr("Link kopiert.") }), () => setNotice({ tone: "error", message: tr("Link konnte nicht kopiert werden.") }))}>{tr("Link kopieren")}</button></dd>}
                   </div>)}
                   <div>
-                    {!selectedPackage?.info.license && <dd className="detail-hint">Keine Lizenz hinterlegt</dd>}
-                    <dd><button className="text-button" disabled={actionsDisabled} onClick={() => editPackageInfo(selected.packageId)}>Paketinfo bearbeiten…</button></dd>
+                    {!selectedPackage?.info.license && <dd className="detail-hint">{tr("Keine Lizenz hinterlegt")}</dd>}
+                    <dd><button className="text-button" disabled={actionsDisabled} onClick={() => editPackageInfo(selected.packageId)}>{tr("Paketinfo bearbeiten…")}</button></dd>
                   </div>
                   <div>
-                    <dt>Originalordner</dt>
-                    <dd>{file.originalFolder || "Paketwurzel"}</dd>
+                    <dt>{tr("Originalordner")}</dt>
+                    <dd>{file.originalFolder || tr("Paketwurzel")}</dd>
                   </div>
                   <div>
-                    <dt>Originaldateiname</dt>
+                    <dt>{tr("Originaldateiname")}</dt>
                     <dd>{file.originalFilename}</dd>
                   </div>
                   <div className="file-facts">
@@ -358,13 +359,13 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
                       <dd>{format}</dd>
                     </div>
                     <div>
-                      <dt>Dateigröße</dt>
+                      <dt>{tr("Dateigröße")}</dt>
                       <dd>{bytes(file.sizeBytes)}</dd>
                     </div>
                   </div>
                   {selectedPackage?.sourcePath && (
                     <div>
-                      <dt>{selectedPackage.sourceKind === "external" ? "Ursprüngliche Quelle" : "Importiert aus"}</dt>
+                      <dt>{selectedPackage.sourceKind === "external" ? tr("Ursprüngliche Quelle") : tr("Importiert aus")}</dt>
                       <dd className="source-path">
                         {selectedPackage.sourcePath}
                       </dd>
@@ -372,9 +373,9 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
                   )}
                   {copies.length > 0 && (
                     <div>
-                      <dt>Gleicher Inhalt (Stand der letzten Prüfung):</dt>
+                      <dt>{tr("Gleicher Inhalt (Stand der letzten Prüfung):")}</dt>
                       <dd>
-                        <ul className="duplicate-copies" aria-label="Identische Dateien in anderen Assets">
+                        <ul className="duplicate-copies" aria-label={tr("Identische Dateien in anderen Assets")}>
                           {copies.map((copy) => <li key={copy.fileId}>
                             <button className="text-button" disabled={actionsDisabled} onClick={() => showCopy(copy)}>{copy.packageName} · {copy.path}</button>
                           </li>)}
@@ -384,16 +385,16 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
                   )}
                   {selectedPackage?.sourceKind === "external" && (
                     <div>
-                      <dt>{selectedPackage.zip ? `Aus ${archiveName(selectedPackage)}` : "Externer Quellordner"}</dt>
+                      <dt>{selectedPackage.zip ? tr("Aus {0}", archiveName(selectedPackage)) : tr("Externer Quellordner")}</dt>
                       <dd className="source-path">{selectedPackage.zip ? zipEntryPath(selectedPackage, file) : selectedPackage.externalRoot}</dd>
-                      <dd className={file.available ? "" : "unavailable"}>{file.available ? "Datei erreichbar" : "Datei nicht verfügbar"}</dd>
+                      <dd className={file.available ? "" : "unavailable"}>{file.available ? tr("Datei erreichbar") : tr("Datei nicht verfügbar")}</dd>
                     </div>
                   )}
                 </dl>
                 {selectedPackage?.sourceKind === "external" && (
                   <>
-                    <button className="text-button" onClick={() => relinkSource(selectedPackage)} disabled={actionsDisabled}>Quelle neu verknüpfen</button>
-                    <p className="detail-hint">{selectedPackage.zip ? `Wähle das verschobene Original-${archiveName(selectedPackage)}.` : "Wähle den verschobenen Originalordner."}</p>
+                    <button className="text-button" onClick={() => relinkSource(selectedPackage)} disabled={actionsDisabled}>{tr("Quelle neu verknüpfen")}</button>
+                    <p className="detail-hint">{selectedPackage.zip ? tr("Wähle das verschobene Original-{0}.", archiveName(selectedPackage)) : tr("Wähle den verschobenen Originalordner.")}</p>
                   </>
                 )}
               </section>
@@ -406,20 +407,20 @@ export default function Inspector({ ws, storage, library, query, selected, setSe
               disabled={actionsDisabled || !file.available || !!file.sourcePreview || ((requiresModelBundle(file) || selected.imageGroup != null) && modelSelection?.fileId !== file.id)}
             >
               <Icon name="download" />
-              {file.format === "BLEND" ? "Blender-Original exportieren" : "Asset exportieren …"}
+              {file.format === "BLEND" ? tr("Blender-Original exportieren") : tr("Asset exportieren …")}
             </button>}
-            <p>{file.sourcePreview === "synced" ? "Für den Export aus S3 laden. Die Vorschau läuft lokal." : file.sourcePreview ? "Für den Export nach dem Upload aus S3 laden." : selected.imageGroup ? "Kopiert die Originaldateien in einen neuen Ordner." : file.format === "BLEND" ? "Nur die .blend-Datei, ohne externe Texturen." : file.kind === "model" ? "Kopiert Modell und Ressourcen in einen neuen Ordner." : "Kopiert die Originaldatei unverändert."}</p>
+            <p>{file.sourcePreview === "synced" ? tr("Für den Export aus S3 laden. Die Vorschau läuft lokal.") : file.sourcePreview ? tr("Für den Export nach dem Upload aus S3 laden.") : selected.imageGroup ? tr("Kopiert die Originaldateien in einen neuen Ordner.") : file.format === "BLEND" ? tr("Nur die .blend-Datei, ohne externe Texturen.") : file.kind === "model" ? tr("Kopiert Modell und Ressourcen in einen neuen Ordner.") : tr("Kopiert die Originaldatei unverändert.")}</p>
           </div>
         </>
       ) : queryError ? (
-        <div className="detail-empty"><p>Keine Vorschau verfügbar. Prüfe die Suche im Katalog.</p></div>
+        <div className="detail-empty"><p>{tr("Keine Vorschau verfügbar. Prüfe die Suche im Katalog.")}</p></div>
       ) : (
         <div className="detail-empty">
           <span className="sound-icon">
             <Icon name="sound" />
           </span>
-          <h2>Ein Asset, alle Details.</h2>
-          <p>Wähle ein Asset im Katalog aus.</p>
+          <h2>{tr("Ein Asset, alle Details.")}</h2>
+          <p>{tr("Wähle ein Asset im Katalog aus.")}</p>
         </div>
       )}
     </aside>

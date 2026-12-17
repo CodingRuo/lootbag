@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { fileSrc } from "./fileSrc.ts";
 import {
@@ -9,7 +10,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { defaultMaterialChoices, materialRoles, materialSelection, type ImageGroup, type MaterialRole } from "./imageWorkflows";
 import { loadPreviewImage } from "./imagePreviewUrl.ts";
 import type { ModelExportSelection } from "./ModelPreview";
-import { errorMessage } from "./errorMessage.ts";
+import { diagnostic, errorMessage } from "./errorMessage.ts";
 
 const labels: Record<MaterialRole, string> = {
   baseColor: "Base Color", normal: "Normal", roughness: "Roughness", metallic: "Metallic", ao: "Ambient Occlusion", height: "Height",
@@ -76,7 +77,7 @@ export default function MaterialPreview({ group, onReady, visible }: {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.outputColorSpace = SRGBColorSpace;
         renderer.domElement.tabIndex = 0;
-        renderer.domElement.setAttribute("aria-label", `Materialvorschau: ${group.name}`);
+        renderer.domElement.setAttribute("aria-label", tr("Materialvorschau: {0}", group.name));
         host.appendChild(renderer.domElement);
         const scene = new Scene();
         scene.background = new Color("#1a1e22");
@@ -144,7 +145,7 @@ export default function MaterialPreview({ group, onReady, visible }: {
         textures.clear();
         for (const release of releases.splice(0)) release();
         setLoading(false);
-        setError(errorMessage(reason, "Eine Material-Map kann nicht angezeigt werden."));
+        setError(errorMessage(reason, tr("Eine Material-Map kann nicht angezeigt werden.")));
         onReady(null);
       }
     })();
@@ -167,44 +168,44 @@ export default function MaterialPreview({ group, onReady, visible }: {
 
   return <>
     <div ref={viewport} className="model-viewport material-viewport" />
-    {loading && <p className="detail-hint" role="status">Material-Maps werden geladen …</p>}
+    {loading && <p className="detail-hint" role="status">{tr("Material-Maps werden geladen …")}</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
-    {group.resources.errors.length > 0 && <p className="detail-hint" role="status">Nicht verfügbare Material-Maps: {group.resources.errors.join(" · ")}</p>}
+    {group.resources.errors.length > 0 && <p className="detail-hint" role="status">{tr("Nicht verfügbare Material-Maps:")} {group.resources.errors.map(diagnostic).join(" · ")}</p>}
     {!loading && !error && <div className="visual-buttons camera-controls">
-      <button className="button outlined" aria-label="Material nach links drehen" onClick={() => runtime.current?.orbit.rotateLeft(Math.PI / 8)}>←</button>
-      <button className="button outlined" aria-label="Material nach rechts drehen" onClick={() => runtime.current?.orbit.rotateLeft(-Math.PI / 8)}>→</button>
-      <button className="button outlined" aria-label="Material nach oben drehen" onClick={() => runtime.current?.orbit.rotateUp(Math.PI / 8)}>↑</button>
-      <button className="button outlined" aria-label="Material nach unten drehen" onClick={() => runtime.current?.orbit.rotateUp(-Math.PI / 8)}>↓</button>
-      <button className="button outlined" aria-label="Material vergrößern" onClick={() => runtime.current?.orbit.dollyIn(1 / 1.2)}>+</button>
-      <button className="button outlined" aria-label="Material verkleinern" onClick={() => runtime.current?.orbit.dollyOut(1 / 1.2)}>−</button>
-      <button className="button outlined" aria-label="Materialkamera zurücksetzen" onClick={() => runtime.current?.orbit.reset()}>Zurücksetzen</button>
+      <button className="button outlined" aria-label={tr("Material nach links drehen")} onClick={() => runtime.current?.orbit.rotateLeft(Math.PI / 8)}>←</button>
+      <button className="button outlined" aria-label={tr("Material nach rechts drehen")} onClick={() => runtime.current?.orbit.rotateLeft(-Math.PI / 8)}>→</button>
+      <button className="button outlined" aria-label={tr("Material nach oben drehen")} onClick={() => runtime.current?.orbit.rotateUp(Math.PI / 8)}>↑</button>
+      <button className="button outlined" aria-label={tr("Material nach unten drehen")} onClick={() => runtime.current?.orbit.rotateUp(-Math.PI / 8)}>↓</button>
+      <button className="button outlined" aria-label={tr("Material vergrößern")} onClick={() => runtime.current?.orbit.dollyIn(1 / 1.2)}>+</button>
+      <button className="button outlined" aria-label={tr("Material verkleinern")} onClick={() => runtime.current?.orbit.dollyOut(1 / 1.2)}>−</button>
+      <button className="button outlined" aria-label={tr("Materialkamera zurücksetzen")} onClick={() => runtime.current?.orbit.reset()}>{tr("Zurücksetzen")}</button>
     </div>}
     <div className="material-controls">
-      <label>Vorschauform<select aria-label="Material-Vorschauform" value={shape} onChange={(event) => setShape(event.target.value as typeof shape)}>
-        <option value="sphere">Kugel</option><option value="plane">Fläche</option>
+      <label>{tr("Vorschauform")}<select aria-label={tr("Material-Vorschauform")} value={shape} onChange={(event) => setShape(event.target.value as typeof shape)}>
+        <option value="sphere">{tr("Kugel")}</option><option value="plane">{tr("Fläche")}</option>
       </select></label>
-      <label>Kachelung · {repeat}×<input aria-label="Material-Kachelung" type="range" min="1" max="8" step="1" value={repeat} onChange={(event) => setRepeat(Number(event.target.value))} /></label>
-      <label>Normal-Konvention<select aria-label="Normal-Konvention" value={normalConvention} onChange={(event) => setNormalConvention(event.target.value as typeof normalConvention)}>
+      <label>{tr("Kachelung ·")} {repeat}×<input aria-label={tr("Material-Kachelung")} type="range" min="1" max="8" step="1" value={repeat} onChange={(event) => setRepeat(Number(event.target.value))} /></label>
+      <label>{tr("Normal-Konvention")}<select aria-label={tr("Normal-Konvention")} value={normalConvention} onChange={(event) => setNormalConvention(event.target.value as typeof normalConvention)}>
         <option value="opengl">OpenGL · +Y</option><option value="directx">DirectX · −Y</option>
       </select></label>
     </div>
     <details className="material-maps" open={unresolved}>
-      <summary>Material-Maps · {group.members.length} Dateien{unresolved && " · Auswahl erforderlich"}</summary>
+      <summary>{tr("Material-Maps ·")} {group.members.length} {tr("Dateien")}{unresolved && tr(" · Auswahl erforderlich")}</summary>
       <div className="material-map-fields">
         {materialRoles.map((role) => {
           const members = group.members.filter((member) => member.role === role);
           return <label key={role}>{labels[role]}
-            <select aria-label={`${labels[role]}-Map`} value={choices[role] ?? ""} disabled={members.length === 0}
+            <select aria-label={tr("{0}-Map", labels[role])} value={choices[role] ?? ""} disabled={members.length === 0}
               onChange={(event) => setChoices((previous) => ({ ...previous, [role]: event.target.value }))}>
-              <option value="">{members.length === 0 ? "Nicht vorhanden" : "Map auswählen"}</option>
-              {members.map((member) => <option key={member.file.id} value={member.resourcePath}>{member.file.originalFilename}{!member.file.available && " · nicht verfügbar"}</option>)}
-              {members.length > 0 && <option value="none">Ohne diese Map</option>}
+              <option value="">{members.length === 0 ? tr("Nicht vorhanden") : tr("Map auswählen")}</option>
+              {members.map((member) => <option key={member.file.id} value={member.resourcePath}>{member.file.originalFilename}{!member.file.available && tr(" · nicht verfügbar")}</option>)}
+              {members.length > 0 && <option value="none">{tr("Ohne diese Map")}</option>}
             </select>
           </label>;
         })}
       </div>
-      <p className="detail-hint">Fehlende Maps verwenden neutrale Werte.</p>
+      <p className="detail-hint">{tr("Fehlende Maps verwenden neutrale Werte.")}</p>
     </details>
-    <p className="detail-hint">Ziehen oder Shift + Pfeiltasten drehen · Mausrad zoomt.</p>
+    <p className="detail-hint">{tr("Ziehen oder Shift + Pfeiltasten drehen · Mausrad zoomt.")}</p>
   </>;
 }

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Loader, type LoadingManager } from "three";
 import { decodeAsepriteUrl, decodeGifUrl, decodeTgaUrl } from "./imagePreviewUrl.ts";
 
@@ -36,7 +37,7 @@ export class ImageTexturePreviewLoader extends Loader<DataTexture> {
         const decoded = await (this.format === "ASEPRITE" ? decodeAsepriteUrl : this.format === "GIF" ? decodeGifUrl : decodeTgaUrl)(transport, controller.signal);
         controller.signal.throwIfAborted();
         retained = decoded.width * decoded.height;
-        if (this.budget.pixels + retained > 32 * 1024 * 1024) { retained = 0; throw new Error("Dekodierte Modelltexturen überschreiten zusammen 32 Megapixel."); }
+        if (this.budget.pixels + retained > 32 * 1024 * 1024) { retained = 0; throw new Error(tr("Dekodierte Modelltexturen überschreiten zusammen 32 Megapixel.")); }
         this.budget.pixels += retained;
         texture.image = { data: new Uint8Array(decoded.buffer), width: decoded.width, height: decoded.height };
         texture.flipY = true;

@@ -1,3 +1,4 @@
+import { tr, paneLabel } from "./i18n.ts";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import CommandPalette, { WorkspaceDialog } from "./CommandPalette";
@@ -8,7 +9,7 @@ import type { Workspace } from "./useWorkspace";
 import { assetTitle, type Command } from "./workspace";
 import { assetKey } from "./imageWorkflows";
 
-const mod = mac ? "⌘" : "Strg+";
+const mod = () => mac ? "⌘" : tr("Strg+");
 
 async function copyPath(fileId: number, notice: Setter<Notice | null>) {
   try {
@@ -19,28 +20,28 @@ async function copyPath(fileId: number, notice: Setter<Notice | null>) {
         "text/plain": path.then(value => new Blob([value], { type: "text/plain" })),
       })]);
     } else await navigator.clipboard.writeText(await path);
-    notice({ tone: "success", message: "Lokaler Pfad kopiert." });
+    notice({ tone: "success", message: tr("Lokaler Pfad kopiert.") });
   } catch {
-    notice({ tone: "error", message: "Lokaler Pfad konnte nicht kopiert werden." });
+    notice({ tone: "error", message: tr("Lokaler Pfad konnte nicht kopiert werden.") });
   }
 }
 
 export function assetCommands(ws: Workspace, query: CatalogQuery, asset: Asset, file: AssetFile, notice: Setter<Notice | null>): Command[] {
   const commands: Command[] = [
-    { id: "preview", label: "Schnellvorschau", keywords: "Quick Look", group: "Asset", shortcut: "Leertaste",
+    { id: "preview", label: tr("Schnellvorschau"), keywords: "Quick Look", group: "Asset", shortcut: tr("Leertaste"),
       run: () => { query.record(asset); ws.setOverlay("preview"); } },
-    { id: "favorite", label: query.favorites.includes(asset.id) ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen",
-      group: "Asset", keywords: "Stern", run: () => query.favorite(asset) },
-    { id: "projects", label: "Zum Projektordner hinzufügen …", group: "Auswahl", shortcut: mod + "P", run: () => ws.setOverlay("projects") },
-    { id: "tags", label: "Tags ergänzen …", group: "Auswahl", run: () => ws.setOverlay("tags") },
+    { id: "favorite", label: query.favorites.includes(asset.id) ? tr("Aus Favoriten entfernen") : tr("Zu Favoriten hinzufügen"),
+      group: "Asset", keywords: tr("Stern"), run: () => query.favorite(asset) },
+    { id: "projects", label: tr("Zum Projektordner hinzufügen …"), group: tr("Auswahl"), shortcut: mod() + "P", run: () => ws.setOverlay("projects") },
+    { id: "tags", label: tr("Tags ergänzen …"), group: tr("Auswahl"), run: () => ws.setOverlay("tags") },
   ];
-  if (file.available) commands.push({ id: "path", label: "Lokalen Pfad kopieren", keywords: "copy path", group: "Asset",
+  if (file.available) commands.push({ id: "path", label: tr("Lokalen Pfad kopieren"), keywords: "copy path", group: "Asset",
     run: () => copyPath(file.id, notice) });
   if (file.available && !file.sourcePreview) commands.push({
-    id: "export", label: "Asset exportieren …", group: "Asset", shortcut: mod + "E",
+    id: "export", label: tr("Asset exportieren …"), group: "Asset", shortcut: mod() + "E",
     run: () => {
       const button = ws.exportButton.current;
-      if (!button || button.disabled) return notice({ tone: "error", message: "Export noch nicht verfügbar. Prüfe die Vorschau und die Dateiauswahl." });
+      if (!button || button.disabled) return notice({ tone: "error", message: tr("Export noch nicht verfügbar. Prüfe die Vorschau und die Dateiauswahl.") });
       button.click();
     },
   });
@@ -67,21 +68,21 @@ export default function CatalogCommands({ ws, query, root, assetActions, targets
   }, [signature]);
   const commands: Command[] = [];
   if (!disabled && !importActive) commands.push(
-    { id: "import", label: "Paket importieren oder Quelle einbinden …", group: "Bibliothek", shortcut: mod + "I", keywords: "Ordner ZIP Unity verknüpfen", run: () => ws.setOverlay("imports") },
-    { id: "open", label: "Bibliothek öffnen …", group: "Bibliothek", run: openLibrary },
+    { id: "import", label: tr("Paket importieren oder Quelle einbinden …"), group: tr("Bibliothek"), shortcut: mod() + "I", keywords: tr("Ordner ZIP Unity verknüpfen"), run: () => ws.setOverlay("imports") },
+    { id: "open", label: tr("Bibliothek öffnen …"), group: tr("Bibliothek"), run: openLibrary },
   );
   commands.push(...assetActions,
-    { id: "favorites", label: "Favoriten anzeigen", group: "Katalog", run: () => query.showCollection("Favoriten", query.favorites) },
-    { id: "recent", label: "Zuletzt verwendet", group: "Katalog", keywords: "Verlauf", run: () => query.showCollection("Zuletzt verwendet", query.recent) },
-    ...CATALOG_TYPES.map(item => ({ id: "type:" + item.value, label: item.label, group: "Katalog",
+    { id: "favorites", label: tr("Favoriten anzeigen"), group: tr("Katalog"), run: () => query.showCollection("Favoriten", query.favorites) },
+    { id: "recent", label: tr("Zuletzt verwendet"), group: tr("Katalog"), keywords: tr("Verlauf"), run: () => query.showCollection("Zuletzt verwendet", query.recent) },
+    ...CATALOG_TYPES.map(item => ({ id: "type:" + item.value, label: item.label, group: tr("Katalog"),
       run: () => { query.filterPackage(null); query.setText(""); query.chooseType(item.value); } })),
-    { id: "left", label: "Seitenleiste " + (ws.layout.hideLeft ? "einblenden" : "ausblenden"), group: "Ansicht", run: () => ws.toggle("hideLeft") },
-    { id: "right", label: "Details " + (ws.layout.hideRight ? "einblenden" : "ausblenden"), group: "Ansicht", run: () => ws.toggle("hideRight") },
-    { id: "reset", label: "Layout zurücksetzen", group: "Ansicht", run: ws.reset },
+    { id: "left", label: paneLabel("left", ws.layout.hideLeft), group: tr("Ansicht"), run: () => ws.toggle("hideLeft") },
+    { id: "right", label: paneLabel("right", ws.layout.hideRight), group: tr("Ansicht"), run: () => ws.toggle("hideRight") },
+    { id: "reset", label: tr("Layout zurücksetzen"), group: tr("Ansicht"), run: ws.reset },
   );
-  if (!disabled) commands.push({ id: "create", label: "Projektordner anlegen …", group: "Projekte", run: createFolder });
+  if (!disabled) commands.push({ id: "create", label: tr("Projektordner anlegen …"), group: tr("Projekte"), run: createFolder });
   if (ws.storageButton.current && !ws.storageButton.current.disabled) commands.push({
-    id: "storage", label: "Speicher & Geräte …", keywords: "Sync S3 Einstellungen", group: "Bibliothek", run: () => ws.storageButton.current?.click(),
+    id: "storage", label: tr("Speicher & Geräte …"), keywords: tr("Sync S3 Einstellungen"), group: tr("Bibliothek"), run: () => ws.storageButton.current?.click(),
   });
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export default function CatalogCommands({ ws, query, root, assetActions, targets
       if (key === "k" && ws.overlay === "commands") return close();
       if (ws.overlay || document.querySelector("dialog[open], :popover-open")) return;
       if (key === "k") ws.setOverlay("commands");
-      else commands.find(item => item.shortcut === mod + key.toUpperCase())?.run();
+      else commands.find(item => item.shortcut === mod() + key.toUpperCase())?.run();
     }
     document.addEventListener("keydown", shortcuts);
     return () => document.removeEventListener("keydown", shortcuts);
@@ -108,32 +109,32 @@ export default function CatalogCommands({ ws, query, root, assetActions, targets
   if (ws.overlay === "commands") return <CommandPalette libraryRoot={root} close={close} commands={commands}
     openAsset={asset => { query.jump(asset); if (ws.layout.hideRight) ws.toggle("hideRight"); }} />;
   if (!ws.overlay || ws.overlay === "preview") return null;
-  const title = ws.overlay === "imports" ? "Paket hinzufügen" : ws.overlay === "tags" ? "Tags ergänzen" : "Zum Projektordner hinzufügen";
+  const title = ws.overlay === "imports" ? tr("Paket hinzufügen") : ws.overlay === "tags" ? tr("Tags ergänzen") : tr("Zum Projektordner hinzufügen");
   const run = (action: () => void) => { close(); action(); };
   return <WorkspaceDialog name={title} close={close} className="command-form" key={ws.overlay}>
-    <header><h2>{title}</h2><button className="icon-button" aria-label="Schließen" onClick={close}><Icon name="close" /></button></header>
+    <header><h2>{title}</h2><button className="icon-button" aria-label={tr("Schließen")} onClick={close}><Icon name="close" /></button></header>
     {ws.overlay === "imports" ? <>
       <fieldset disabled={disabled || importActive}>
-        <legend>In die Bibliothek kopieren</legend>
-        <p>Lootbag verwaltet eine Kopie im gewählten Speicher. Bei S3 läuft der Upload im Hintergrund.</p>
-        {mac ? <button className="button primary" onClick={() => run(() => importPackage())}>Paket importieren …</button> : <>
-          <button className="button primary" onClick={() => run(() => importPackage(false))}>Ordner …</button>
-          <button className="button primary" onClick={() => run(() => importPackage(true))}>ZIP / Unity …</button>
+        <legend>{tr("In die Bibliothek kopieren")}</legend>
+        <p>{tr("Lootbag verwaltet eine Kopie im gewählten Speicher. Bei S3 läuft der Upload im Hintergrund.")}</p>
+        {mac ? <button className="button primary" onClick={() => run(() => importPackage())}>{tr("Paket importieren …")}</button> : <>
+          <button className="button primary" onClick={() => run(() => importPackage(false))}>{tr("Ordner …")}</button>
+          <button className="button primary" onClick={() => run(() => importPackage(true))}>{tr("ZIP / Unity …")}</button>
         </>}
       </fieldset>
       <fieldset disabled={disabled || importActive}>
-        <legend>Externe Quelle einbinden</legend>
-        <p>Die Originale bleiben am bisherigen Ort. Die Quelle muss zum Öffnen erreichbar sein.</p>
-        <button className="button outlined" onClick={() => run(() => referenceFolder())}>Ordner …</button>
-        <button className="button outlined" onClick={() => run(() => referenceFolder("zip"))}>ZIP …</button>
-        <button className="button outlined" onClick={() => run(() => referenceFolder("unity"))}>Unity …</button>
+        <legend>{tr("Externe Quelle einbinden")}</legend>
+        <p>{tr("Die Originale bleiben am bisherigen Ort. Die Quelle muss zum Öffnen erreichbar sein.")}</p>
+        <button className="button outlined" onClick={() => run(() => referenceFolder())}>{tr("Ordner …")}</button>
+        <button className="button outlined" onClick={() => run(() => referenceFolder("zip"))}>{tr("ZIP …")}</button>
+        <button className="button outlined" onClick={() => run(() => referenceFolder("unity"))}>{tr("Unity …")}</button>
       </fieldset>
     </> : <>
-      <p>{count === 1 ? assetTitle(targets[0]) : count + " Einträge"} · alle Formatvarianten</p>
+      <p>{count === 1 ? assetTitle(targets[0]) : count + tr(" Einträge")} {tr("· alle Formatvarianten")}</p>
       {ws.overlay === "tags" ? <TagForm disabled={!count || disabled} save={tags => run(() => addTags(tags))} /> : <>
         {projectFolders.map(folder => <button key={folder.id} className="folder-choice" disabled={!count || disabled}
           onClick={() => run(() => addToFolder(folder.id))}><Icon name="folder" />{folderPath(folder.id, projectFolders)}</button>)}
-        <button className="text-button" disabled={disabled} onClick={createFolder}>Projektordner anlegen …</button>
+        <button className="text-button" disabled={disabled} onClick={createFolder}>{tr("Projektordner anlegen …")}</button>
       </>}
     </>}
   </WorkspaceDialog>;
@@ -143,7 +144,7 @@ function TagForm({ disabled, save }: { disabled: boolean; save: (tags: string[])
   const [text, setText] = useState("");
   const tags = text.split(",").map(value => value.trim()).filter(Boolean);
   return <form onSubmit={event => { event.preventDefault(); if (!disabled && tags.length) save(tags); }}>
-    <input autoFocus aria-label="Tags mit Komma trennen" placeholder="Tags mit Komma trennen" value={text} onChange={event => setText(event.target.value)} />
-    <button className="button primary" disabled={disabled || !tags.length}>Hinzufügen</button>
+    <input autoFocus aria-label={tr("Tags mit Komma trennen")} placeholder={tr("Tags mit Komma trennen")} value={text} onChange={event => setText(event.target.value)} />
+    <button className="button primary" disabled={disabled || !tags.length}>{tr("Hinzufügen")}</button>
   </form>;
 }

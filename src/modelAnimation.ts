@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { AnimationMixer, Bone, Box3, LoopOnce, LoopRepeat, PropertyBinding, Vector3, type AnimationAction, type AnimationClip, type Object3D } from "three";
 
 export function modelPreviewBounds(model: Object3D) {
@@ -34,7 +35,7 @@ export class ModelAnimation {
 
   constructor(root: Object3D, clips: AnimationClip[]) {
     const valid = clips.filter((clip) => playable(root, clip));
-    if (!valid.length) throw new Error("Die Animation hat keine gültigen Tracks oder keine gültige Dauer.");
+    if (!valid.length) throw new Error(tr("Die Animation hat keine gültigen Tracks oder keine gültige Dauer."));
     this.root = root;
     this.mixer = new AnimationMixer(root);
     this.clips = valid;
@@ -54,7 +55,7 @@ export class ModelAnimation {
   }
 
   select(index: number) {
-    if (!Number.isInteger(index) || !this.clips[index]) throw new Error("Der Animations-Clip ist nicht verfügbar.");
+    if (!Number.isInteger(index) || !this.clips[index]) throw new Error(tr("Der Animations-Clip ist nicht verfügbar."));
     const playing = this.state.playing;
     // Bind the new clip first: if that throws, the current clip keeps playing.
     const action = this.mixer.clipAction(this.clips[index]).reset().play();
@@ -70,7 +71,7 @@ export class ModelAnimation {
   }
 
   seek(time: number) {
-    if (!Number.isFinite(time)) throw new Error("Die Animations-Zeit ist ungültig.");
+    if (!Number.isFinite(time)) throw new Error(tr("Die Animations-Zeit ist ungültig."));
     this.action.time = Math.max(0, Math.min(time, this.clip.duration));
     this.mixer.update(0);
   }
@@ -85,7 +86,7 @@ export class ModelAnimation {
   }
 
   setSpeed(speed: number) {
-    if (!Number.isFinite(speed) || speed <= 0 || speed > 4) throw new Error("Die Animations-Geschwindigkeit ist ungültig.");
+    if (!Number.isFinite(speed) || speed <= 0 || speed > 4) throw new Error(tr("Die Animations-Geschwindigkeit ist ungültig."));
     this.speed = speed;
     this.action.setEffectiveTimeScale(speed);
   }

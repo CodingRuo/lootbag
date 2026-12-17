@@ -1,3 +1,4 @@
+import { chooseLanguage, language, type Language } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { defaultLayout, dimensions, isLayout, readPreference, storePreference, type Dimension } from "./workspace";
 
@@ -5,6 +6,7 @@ export type Overlay = "commands" | "imports" | "projects" | "tags" | "preview" |
 export type Workspace = ReturnType<typeof useWorkspace>;
 
 export function useWorkspace() {
+  const [lang, setLang] = useState(language);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [layout, setLayout] = useState(() => readPreference("layout", defaultLayout, isLayout));
   const [width, setWidth] = useState(() => typeof window === "undefined" ? 1320 : window.innerWidth || 1320);
@@ -30,6 +32,6 @@ export function useWorkspace() {
   function toggle(key: "hideLeft" | "hideRight") {
     setLayout(prev => ({ ...prev, [key]: !prev[key] }));
   }
-  return { overlay, setOverlay, layout, resize, width, toggle, selectMode, setSelectMode,
+  return { lang, changeLanguage: (next: Language) => setLang(chooseLanguage(next)), overlay, setOverlay, layout, resize, width, toggle, selectMode, setSelectMode,
     reset: () => setLayout(defaultLayout), storageButton, exportButton };
 }

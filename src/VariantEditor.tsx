@@ -1,3 +1,5 @@
+import { errorMessage } from "./errorMessage.ts";
+import { tr } from "./i18n.ts";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { AssetKind } from "./ui.tsx";
@@ -40,7 +42,7 @@ export default function VariantEditor({
         setTargets(page.items.filter((item) => item.id !== assetId));
         setTotal(page.total);
       }).catch((error: unknown) => {
-        if (active) setError(typeof error === "string" ? error : "Ziel-Assets konnten nicht geladen werden.");
+        if (active) setError(errorMessage(error, tr("Ziel-Assets konnten nicht geladen werden.")));
       }).finally(() => {
         if (active) setLoading(false);
       });
@@ -53,35 +55,35 @@ export default function VariantEditor({
 
   return (
     <details className="variant-editor" onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary>Variantenzuordnung korrigieren</summary>
-      <p className="detail-hint">Name, Tags und Ordner werden übernommen.</p>
+      <summary>{tr("Variantenzuordnung korrigieren")}</summary>
+      <p className="detail-hint">{tr("Name, Tags und Ordner werden übernommen.")}</p>
       <button className="button outlined" disabled={disabled || fileCount < 2} onClick={onSplit}>
-        Als eigenes Asset abspalten
+        {tr("Als eigenes Asset abspalten")}
       </button>
       <label>
-        Ziel-Asset derselben Kategorie im Paket suchen
+        {tr("Ziel-Asset derselben Kategorie im Paket suchen")}
         <input type="search" value={text} disabled={disabled} onChange={(event) => {
           setText(event.target.value);
           setTargetId(null);
-        }} placeholder="Name, Originaldatei oder Ordner …" />
+        }} placeholder={tr("Name, Originaldatei oder Ordner …")} />
       </label>
       <label>
-        Datei einem Asset zuordnen
+        {tr("Datei einem Asset zuordnen")}
         <select value={targetId ?? ""} disabled={disabled || loading || error !== null} onChange={(event) => setTargetId(event.target.value ? Number(event.target.value) : null)}>
-          <option value="">Asset auswählen</option>
+          <option value="">{tr("Asset auswählen")}</option>
           {targets.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.name} · {Array.from(new Set(item.files.map((file) => file.originalFolder || "Paketwurzel"))).join(", ")} · {item.files.map((file) => file.format).join(", ")}
+              {item.name} · {Array.from(new Set(item.files.map((file) => file.originalFolder || tr("Paketwurzel")))).join(", ")} · {item.files.map((file) => file.format).join(", ")}
             </option>
           ))}
         </select>
       </label>
-      {loading ? <p className="detail-hint" role="status">Ziel-Assets werden gesucht …</p> : total > 20 ? <p className="detail-hint">Die ersten 20 Treffer. Grenze die Suche für weitere Assets ein.</p> : !targets.length && <p className="detail-hint">Kein anderes passendes Asset gefunden.</p>}
+      {loading ? <p className="detail-hint" role="status">{tr("Ziel-Assets werden gesucht …")}</p> : total > 20 ? <p className="detail-hint">{tr("Die ersten 20 Treffer. Grenze die Suche für weitere Assets ein.")}</p> : !targets.length && <p className="detail-hint">{tr("Kein anderes passendes Asset gefunden.")}</p>}
       {error && <p className="inline-error" role="alert">{error}</p>}
       <button className="button outlined" disabled={disabled || loading || error !== null || targetId === null} onClick={() => { if (targetId !== null) onAssign(targetId); }}>
-        Ausgewählte Datei zuordnen
+        {tr("Ausgewählte Datei zuordnen")}
       </button>
-      <p className="detail-hint">Tags und Ordner werden zusammengeführt.</p>
+      <p className="detail-hint">{tr("Tags und Ordner werden zusammengeführt.")}</p>
     </details>
   );
 }

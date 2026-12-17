@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import type { ModelResource } from "./modelResources";
 
 export type ImageWorkflow = "material" | "spriteSequence";
@@ -34,29 +35,29 @@ export function materialSelection(group: ImageGroup, choices: MaterialChoices): 
   for (const role of materialRoles) {
     const members = group.members.filter((member) => member.role === role);
     const choice = choices[role] ?? "";
-    if (members.length > 1 && !choice) throw new Error(`Für ${role} eine Map auswählen oder ausdrücklich weglassen.`);
+    if (members.length > 1 && !choice) throw new Error(tr("Für {0} eine Map auswählen oder ausdrücklich weglassen.", role));
     if (!choice || choice === "none") continue;
     const member = members.find((candidate) => candidate.resourcePath === choice);
     if (!member || !member.file.available || !group.resources.resources.some((resource) => resource.relativePath === choice)) {
-      throw new Error(`Material-Map ist nicht verfügbar: ${choice}`);
+      throw new Error(tr("Material-Map ist nicht verfügbar: {0}", choice));
     }
     paths.push(choice);
   }
-  if (!paths.length) throw new Error("Mindestens eine Material-Map auswählen.");
+  if (!paths.length) throw new Error(tr("Mindestens eine Material-Map auswählen."));
   return paths;
 }
 
 export function prepareSpriteSequence<T extends { index: number; path: string; width: number; height: number }>(frames: T[]): T[] {
-  if (frames.length > spriteFrameLimit) throw new Error(`Die Sprite-Vorschau unterstützt maximal ${spriteFrameLimit} Bilder pro Sequenz.`);
-  if (frames.length < 2) throw new Error("Eine Sprite-Sequenz braucht mindestens zwei Bilder.");
+  if (frames.length > spriteFrameLimit) throw new Error(tr("Die Sprite-Vorschau unterstützt maximal {0} Bilder pro Sequenz.", spriteFrameLimit));
+  if (frames.length < 2) throw new Error(tr("Eine Sprite-Sequenz braucht mindestens zwei Bilder."));
   const ordered = frames.slice().sort((a, b) => a.index - b.index);
   const first = ordered[0];
   for (let index = 0; index < ordered.length; index++) {
     const frame = ordered[index];
-    if (!Number.isSafeInteger(frame.index) || frame.index < 0) throw new Error(`Frame-Nummer ist nicht lesbar: ${frame.path}`);
-    if (index > 0 && frame.index === ordered[index - 1].index) throw new Error(`Frame-Nummer ${frame.index} ist doppelt: ${frame.path}`);
+    if (!Number.isSafeInteger(frame.index) || frame.index < 0) throw new Error(tr("Frame-Nummer ist nicht lesbar: {0}", frame.path));
+    if (index > 0 && frame.index === ordered[index - 1].index) throw new Error(tr("Frame-Nummer {0} ist doppelt: {1}", frame.index, frame.path));
     if (frame.width < 1 || frame.height < 1 || frame.width !== first.width || frame.height !== first.height) {
-      throw new Error(`Unterschiedliche Bildgröße: ${frame.path} (${frame.width} × ${frame.height}, erwartet ${first.width} × ${first.height}).`);
+      throw new Error(tr("Unterschiedliche Bildgröße: {0} ({1} × {2}, erwartet {3} × {4}).", frame.path, frame.width, frame.height, first.width, first.height));
     }
   }
   return ordered;

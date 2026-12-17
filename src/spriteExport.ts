@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { spriteSheetFrame, type SpriteSheetLayout } from "./imageWorkflows.ts";
 
 export type SpriteExportMode = "frames" | "atlas" | "packed";
@@ -12,12 +13,12 @@ export type SpriteExportPlan = {
 
 export function spriteExportPlan(width: number, height: number, layout: SpriteSheetLayout, fps: number, mode: Exclude<SpriteExportMode, "packed">): SpriteExportPlan {
   const first = spriteSheetFrame(width, height, layout, 0);
-  if (!first || !Number.isInteger(fps) || fps < 1 || fps > 60 || !["frames", "atlas"].includes(mode)) throw new Error("Spritesheet-Raster oder Bildrate ist ungültig.");
-  if (first.count > 256) throw new Error("Ein Sprite-Export unterstützt maximal 256 Bilder.");
+  if (!first || !Number.isInteger(fps) || fps < 1 || fps > 60 || !["frames", "atlas"].includes(mode)) throw new Error(tr("Spritesheet-Raster oder Bildrate ist ungültig."));
+  if (first.count > 256) throw new Error(tr("Ein Sprite-Export unterstützt maximal 256 Bilder."));
   const pixels = first.width * first.height * first.count;
   const outputWidth = mode === "atlas" ? first.width * layout.columns : first.width;
   const outputHeight = mode === "atlas" ? first.height * layout.rows : first.height;
-  if (!Number.isSafeInteger(pixels) || pixels > 8 * 1024 * 1024 || outputWidth > 8192 || outputHeight > 8192) throw new Error("Sprite-Export: maximal 8 MiPixel und 8192 Pixel pro Ausgabekante.");
+  if (!Number.isSafeInteger(pixels) || pixels > 8 * 1024 * 1024 || outputWidth > 8192 || outputHeight > 8192) throw new Error(tr("Sprite-Export: maximal 8 MiPixel und 8192 Pixel pro Ausgabekante."));
   const outputs = mode === "atlas" ? [{ filename: "atlas.png", width: outputWidth, height: outputHeight }] : Array.from({ length: first.count }, (_, i) => ({ filename: `frame-${String(i + 1).padStart(4, "0")}.png`, width: outputWidth, height: outputHeight }));
   const frames = Array.from({ length: first.count }, (_, i) => {
     const crop = spriteSheetFrame(width, height, layout, i)!;
@@ -34,15 +35,15 @@ export async function encodeSpriteExport(image: HTMLImageElement, plan: SpriteEx
   let bytes = 0;
   let rejectWait = (_reason: unknown) => {};
   const interrupted = new Promise<never>((_resolve, reject) => { rejectWait = reject; });
-  const abort = () => rejectWait(signal.reason ?? new DOMException("Abgebrochen", "AbortError"));
+  const abort = () => rejectWait(signal.reason ?? new DOMException(tr("Abgebrochen"), "AbortError"));
   signal.addEventListener("abort", abort, { once: true });
-  const timer = setTimeout(() => rejectWait(new Error("Sprite-Export: Encoding dauert länger als 30 Sekunden.")), 30_000);
+  const timer = setTimeout(() => rejectWait(new Error(tr("Sprite-Export: Encoding dauert länger als 30 Sekunden."))), 30_000);
   try {
     for (const output of plan.outputs) {
       signal.throwIfAborted();
       canvas.width = output.width; canvas.height = output.height;
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("Sprite-Export: Bildfläche nicht verfügbar.");
+      if (!context) throw new Error(tr("Sprite-Export: Bildfläche nicht verfügbar."));
       context.imageSmoothingEnabled = false;
       context.clearRect(0, 0, output.width, output.height);
       for (const frame of plan.frames.filter((frame) => frame.filename === output.filename)) {
@@ -63,18 +64,18 @@ export async function encodeSpriteExport(image: HTMLImageElement, plan: SpriteEx
         }
       }
       const blob = await Promise.race([new Promise<Blob>((resolve, reject) => {
-        try { canvas.toBlob((blob) => { if (blob) resolve(blob); else reject(new Error("Sprite-Export: PNG konnte nicht erstellt werden.")); }, "image/png"); }
+        try { canvas.toBlob((blob) => { if (blob) resolve(blob); else reject(new Error(tr("Sprite-Export: PNG konnte nicht erstellt werden."))); }, "image/png"); }
         catch (error) { reject(error); }
       }), interrupted]);
       signal.throwIfAborted();
-      if (!blob.size || blob.size > spriteExportBytes - bytes) throw new Error("Sprite-Export: Die PNG-Ausgabe überschreitet 32 MiB.");
+      if (!blob.size || blob.size > spriteExportBytes - bytes) throw new Error(tr("Sprite-Export: Die PNG-Ausgabe überschreitet 32 MiB."));
       const encoded = new Uint8Array(await Promise.race([blob.arrayBuffer(), interrupted]));
       signal.throwIfAborted();
-      if (encoded.byteLength !== blob.size) throw new Error("Sprite-Export: PNG-Ausgabe unvollständig.");
+      if (encoded.byteLength !== blob.size) throw new Error(tr("Sprite-Export: PNG-Ausgabe unvollständig."));
       chunks.push(encoded); bytes += encoded.byteLength;
     }
     const header = new TextEncoder().encode(JSON.stringify({ ...source, width: plan.width, height: plan.height, layout: plan.layout, fps: plan.fps, mode: plan.mode, ...(plan.packed ? { packed: plan.packed } : {}), lengths: chunks.map((chunk) => chunk.length) }));
-    if (header.length > 16 * 1024) throw new Error("Sprite-Export: Exportplan zu groß.");
+    if (header.length > 16 * 1024) throw new Error(tr("Sprite-Export: Exportplan zu groß."));
     const payload = new Uint8Array(4 + header.length + bytes);
     new DataView(payload.buffer).setUint32(0, header.length, true);
     payload.set(header, 4);
@@ -105,7 +106,7 @@ export async function deliverSpriteExport(image: HTMLImageElement, plan: SpriteE
 export async function packedSpriteExportPlan(image: HTMLImageElement, layout: SpriteSheetLayout, fps: number, signal: AbortSignal): Promise<SpriteExportPlan> {
   const plan = spriteExportPlan(image.naturalWidth, image.naturalHeight, layout, fps, "frames");
   const deadline = Date.now() + 30_000;
-  const check = () => { signal.throwIfAborted(); if (Date.now() > deadline) throw new Error("Sprite-Export: Vorbereitung dauert länger als 30 Sekunden."); };
+  const check = () => { signal.throwIfAborted(); if (Date.now() > deadline) throw new Error(tr("Sprite-Export: Vorbereitung dauert länger als 30 Sekunden.")); };
   const canvas = document.createElement("canvas");
   try {
     for (const frame of plan.frames) {
@@ -113,7 +114,7 @@ export async function packedSpriteExportPlan(image: HTMLImageElement, layout: Sp
       const crop = frame.source;
       canvas.width = crop.width; canvas.height = crop.height;
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("Sprite-Export: Bildfläche nicht verfügbar.");
+      if (!context) throw new Error(tr("Sprite-Export: Bildfläche nicht verfügbar."));
       context.imageSmoothingEnabled = false;
       context.clearRect(0, 0, crop.width, crop.height);
       context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
@@ -136,7 +137,7 @@ export async function packedSpriteExportPlan(image: HTMLImageElement, layout: Sp
       .sort((a, b) => b.height - a.height || b.width - a.width || a.index - b.index);
     const largest = Math.max(...rectangles.map((r) => r.width));
     const area = rectangles.reduce((sum, r) => sum + r.width * r.height, 0);
-    if (largest > 8192 || rectangles.some((r) => r.height > 8192) || area > 8 * 1024 * 1024) throw new Error("Sprite-Export: Gepackte Ausgabe überschreitet 8 MiPixel oder 8192 Pixel pro Kante.");
+    if (largest > 8192 || rectangles.some((r) => r.height > 8192) || area > 8 * 1024 * 1024) throw new Error(tr("Sprite-Export: Gepackte Ausgabe überschreitet 8 MiPixel oder 8192 Pixel pro Kante."));
     const widths = new Set([largest, Math.max(largest, Math.ceil(Math.sqrt(area)))]);
     for (let width = 1; width <= 8192; width *= 2) if (width >= largest) widths.add(width);
     let best: { width: number; height: number; positions: Array<{ x: number; y: number }> } | null = null;
@@ -156,7 +157,7 @@ export async function packedSpriteExportPlan(image: HTMLImageElement, layout: Sp
         (edge < Math.max(best.width, best.height) || edge === Math.max(best.width, best.height) && usedWidth < best.width);
       if (height <= 8192 && usedArea <= 8 * 1024 * 1024 && better) best = { width: usedWidth, height, positions };
     }
-    if (!best) throw new Error("Sprite-Export: Die Frames passen nicht in einen Atlas bis 8 MiPixel und 8192 Pixel pro Kante.");
+    if (!best) throw new Error(tr("Sprite-Export: Die Frames passen nicht in einen Atlas bis 8 MiPixel und 8192 Pixel pro Kante."));
     plan.mode = "packed";
     plan.outputs = [{ filename: "atlas.png", width: best.width, height: best.height }];
     for (let i = 0; i < plan.frames.length; i++) {

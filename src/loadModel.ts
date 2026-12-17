@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { fileSrc } from "./fileSrc.ts";
 import {
   Bone, Box3, BufferAttribute, BufferGeometry, Color, DataTexture, DirectionalLight, FileLoader, HemisphereLight, Line, LoadingManager,
@@ -12,7 +13,7 @@ import { ImageTexturePreviewLoader } from "./TgaPreviewLoader.ts";
 import { maxGifBytes } from "./gifPreflight.ts";
 import { resolveModelResource, type ModelResource } from "./modelResources.ts";
 import { modelPreviewBounds } from "./modelAnimation.ts";
-import { errorMessage } from "./errorMessage.ts";
+import { diagnostic, errorMessage } from "./errorMessage.ts";
 
 export type ModelResources = {
   snapshotId: string;
@@ -65,7 +66,7 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
   const objects: Object3D[] = [];
   const materials: Material[] = [];
   const blobs = new Set<string>();
-  const warnings = [...snapshot.errors];
+  const warnings = snapshot.errors.map(diagnostic);
   const replacements: string[] = [];
   let staticGifTextures = false;
   let staticAsepriteTextures = false;
@@ -73,14 +74,14 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
   const warn = (message: string) => { if (!warnings.includes(message)) warnings.push(message); };
   const textureBudget = { pixels: 0 };
   manager.addHandler(/\.tga(?:$|[?#])/i, new ImageTexturePreviewLoader(manager, signal, "TGA", (reason) => {
-    warn(errorMessage(reason, "Eine TGA-Modelltextur kann nicht angezeigt werden."));
+    warn(errorMessage(reason, tr("Eine TGA-Modelltextur kann nicht angezeigt werden.")));
   }, textureBudget));
   const gifLoader = new ImageTexturePreviewLoader(manager, signal, "GIF", (reason) => {
-    warn(errorMessage(reason, "Eine GIF-Modelltextur kann nicht angezeigt werden."));
+    warn(errorMessage(reason, tr("Eine GIF-Modelltextur kann nicht angezeigt werden.")));
   }, textureBudget);
   manager.addHandler(/(?:\.gif(?:$|[?#])|^data:image\/gif[;,])/i, gifLoader);
   manager.addHandler(/\.(ase|aseprite)(?:$|[?#])/i, new ImageTexturePreviewLoader(manager, signal, "ASEPRITE", (reason) => {
-    warn(errorMessage(reason, "Eine Aseprite-Modelltextur kann nicht angezeigt werden."));
+    warn(errorMessage(reason, tr("Eine Aseprite-Modelltextur kann nicht angezeigt werden.")));
   }, textureBudget));
   let markerEnded = false;
   let disposed = false;
@@ -93,7 +94,7 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
   const abort = () => manager.abort();
   signal.throwIfAborted();
   signal.addEventListener("abort", abort, { once: true });
-  manager.onError = () => warn("Die Modell-Datei oder eine benötigte Ressource konnte nicht geladen werden.");
+  manager.onError = () => warn(tr("Die Modell-Datei oder eine benötigte Ressource konnte nicht geladen werden."));
   const loaded = new Promise<void>((resolve) => { manager.onLoad = resolve; });
   manager.itemStart("local-model-preview");
 
@@ -111,24 +112,24 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
       if (url.startsWith("blob:")) { blobs.add(url); return url; }
       const parsed = new URL(url);
       if (parsed.origin !== "https://model.invalid" || !parsed.pathname.startsWith(basePath) || parsed.search || parsed.hash) {
-        throw new Error("Das Modell enthält einen externen oder ungültigen Ressourcenpfad.");
+        throw new Error(tr("Das Modell enthält einen externen oder ungültigen Ressourcenpfad."));
       }
       const decoded = decodeURIComponent(parsed.pathname.slice(basePath.length)).replace(/\\/g, "/").normalize("NFC");
       if (decoded.startsWith("/") || /(^|\/)[a-z][a-z\d+.-]*:/i.test(decoded) || decoded.includes("\0")) {
-        throw new Error("Absolute oder externe Modell-Ressourcen werden nicht geladen.");
+        throw new Error(tr("Absolute oder externe Modell-Ressourcen werden nicht geladen."));
       }
       const parts: string[] = [];
       for (const part of decoded.split("/")) {
         if (!part || part === ".") continue;
         if (part === "..") {
-          if (!parts.length) throw new Error("Modell-Ressource liegt außerhalb ihres Pakets.");
+          if (!parts.length) throw new Error(tr("Modell-Ressource liegt außerhalb ihres Pakets."));
           parts.pop();
         } else parts.push(part);
       }
       const relative = parts.join("/");
       const resolution = resolveModelResource(relative, snapshot.format, snapshot.resources);
       if (!resolution.resource) {
-        warn(`FBX-Textur fehlt im Paket: ${resolution.missingTexture}. Geometrie ohne diese Textur.`);
+        warn(tr("FBX-Textur fehlt im Paket: {0}. Geometrie ohne diese Textur.", resolution.missingTexture));
         if (/\.tga$/i.test(relative)) {
           // The TGA handler needs a TGA placeholder; ordinary image loaders use the PNG below.
           const tga = Uint8Array.from([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 32, 40, 189, 185, 181, 255]);
@@ -142,7 +143,7 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
           const canvas = document.createElement("canvas");
           canvas.width = canvas.height = 1;
           const context = canvas.getContext("2d");
-          if (!context) throw new Error("Die neutrale Textur konnte nicht erstellt werden.");
+          if (!context) throw new Error(tr("Die neutrale Textur konnte nicht erstellt werden."));
           context.fillStyle = "#b5b9bd";
           context.fillRect(0, 0, 1, 1);
           neutralTexture = canvas.toDataURL("image/png");
@@ -179,7 +180,7 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
                 || !Number.isSafeInteger(view.byteLength) || view.byteLength <= 0 || view.byteLength > maxGifBytes
                 || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(view.buffer) || view.buffer < 0
                 || !Number.isSafeInteger(buffer?.byteLength) || offset + view.byteLength > buffer.byteLength) {
-                throw new Error("GIF-Modelltextur: ungültige eingebettete Ressource oder mehr als 32 MiB.");
+                throw new Error(tr("GIF-Modelltextur: ungültige eingebettete Ressource oder mehr als 32 MiB."));
               }
             }
             staticGifTextures = true;
@@ -188,11 +189,11 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
           return null;
         },
         beforeRoot: () => {
-          if (parser.json.asset?.version !== "2.0") throw new Error("Die Vorschau unterstützt glTF 2.0.");
+          if (parser.json.asset?.version !== "2.0") throw new Error(tr("Die Vorschau unterstützt glTF 2.0."));
           const required: string[] = parser.json.extensionsRequired ?? [];
           const decoders = ["KHR_draco_mesh_compression", "KHR_texture_basisu", "EXT_meshopt_compression", "KHR_meshopt_compression"];
           const unsupported = required.filter((name) => decoders.includes(name) || (!parser.plugins[name] && !parser.extensions[name]));
-          if (unsupported.length) throw new Error(`Diese glTF-Kodierung wird noch nicht unterstützt: ${unsupported.join(", ")}`);
+          if (unsupported.length) throw new Error(tr("Diese glTF-Kodierung wird noch nicht unterstützt: {0}", unsupported.join(", ")));
           return null;
         },
       }));
@@ -215,7 +216,7 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
         const mtl = await new FileLoader(manager).loadAsync(url) as string;
         const creator = new MTLLoader(manager).parse(mtl, url.slice(0, url.lastIndexOf("/") + 1));
         for (const name of Object.keys(creator.materialsInfo)) {
-          if (names.has(name)) throw new Error(`OBJ-Material ist in mehreren Bibliotheken definiert: ${name}`);
+          if (names.has(name)) throw new Error(tr("OBJ-Material ist in mehreren Bibliotheken definiert: {0}", name));
           names.add(name);
         }
         creator.preload();
@@ -224,7 +225,7 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
       }
       for (const match of text.matchAll(/^[ \t]*usemtl[ \t]+(.+)$/gm)) {
         const name = match[1].trim();
-        if (name && !names.has(name)) throw new Error(`OBJ-Material ist nicht definiert: ${name}`);
+        if (name && !names.has(name)) throw new Error(tr("OBJ-Material ist nicht definiert: {0}", name));
       }
       const loader = new OBJLoader(manager);
       if (creators.length) {
@@ -233,7 +234,7 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
       }
       model = loader.parse(text);
       objects.push(model);
-    } else throw new Error("Dieses Modellformat wird nicht unterstützt.");
+    } else throw new Error(tr("Dieses Modellformat wird nicht unterstützt."));
 
     markerEnded = true;
     manager.itemEnd("local-model-preview");
@@ -252,12 +253,12 @@ export async function loadModel(snapshot: ModelResources, signal: AbortSignal) {
     });
     for (const material of modelMaterials) for (const value of Object.values(material)) {
       if (value instanceof Texture && !modelTextureAvailable(value)) {
-        warn("Eine Modell-Textur ist nicht verfügbar oder ihr Bildformat wird nicht unterstützt.");
+        warn(tr("Eine Modell-Textur ist nicht verfügbar oder ihr Bildformat wird nicht unterstützt."));
       }
     }
     const bounds = modelPreviewBounds(model);
     if (bounds.isEmpty() || ![...bounds.min.toArray(), ...bounds.max.toArray()].every(Number.isFinite)) {
-      throw new Error("Das Modell enthält keine gültige sichtbare Geometrie.");
+      throw new Error(tr("Das Modell enthält keine gültige sichtbare Geometrie."));
     }
     return { model, clips, stats, warnings, replacements, resourcePaths: [...used], staticGifTextures, staticAsepriteTextures, dispose };
   } catch (reason) {
@@ -283,7 +284,7 @@ export function modelScene(loaded: LoadedModel) {
     skeleton.setColors(new Color("#ffc46e"), new Color("#ffffff"));
     if (!skeleton.geometry.getAttribute("position").count || modelPreviewBounds(loaded.model).getSize(new Vector3()).lengthSq() === 0) {
       skeleton.dispose();
-      throw new Error("Das Skelett enthält keine darstellbaren Gelenkabstände.");
+      throw new Error(tr("Das Skelett enthält keine darstellbaren Gelenkabstände."));
     }
     skeleton.frustumCulled = false;
     const bones = skeleton.bones;

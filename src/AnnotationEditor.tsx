@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useState, type FormEvent } from "react";
 
 type Props = {
@@ -35,7 +36,7 @@ export default function AnnotationEditor({
     <form className="annotation-editor" aria-label={label} onSubmit={submit}>
       {name !== undefined && (
         <label>
-          Asset-Name
+          {tr("Asset-Name")}
           <input
             value={editedName}
             onChange={(event) => setEditedName(event.target.value)}
@@ -46,23 +47,23 @@ export default function AnnotationEditor({
         </label>
       )}
       <label>
-        {name === undefined ? "Paket-Tags" : "Asset-Tags"}
+        {name === undefined ? tr("Paket-Tags") : tr("Asset-Tags")}
         <input
           value={editedTags}
           onChange={(event) => setEditedTags(event.target.value)}
-          placeholder="z. B. fluss, ambience"
+          placeholder={tr("z. B. fluss, ambience")}
           disabled={disabled}
         />
       </label>
       <p className="detail-hint">
-        Tags mit Komma trennen.
+        {tr("Tags mit Komma trennen.")}
       </p>
       <button
         className="button outlined"
         type="submit"
         disabled={disabled || (editedName === (name ?? "") && editedTags === tags.join(", "))}
       >
-        Speichern
+        {tr("Speichern")}
       </button>
     </form>
   );

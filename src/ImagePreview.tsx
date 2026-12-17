@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fileSrc } from "./fileSrc.ts";
@@ -41,7 +42,7 @@ export function ImageThumbnail({ fileId, available, filename }: { fileId: number
     return () => { active = false; controller.abort(); release(); };
   }, [fileId, available, filename, nearby]);
   const aseprite = /\.(ase|aseprite)$/i.test(filename);
-  return url ? <><img className="asset-thumbnail" src={url} alt="" draggable={false} title={aseprite ? "Aseprite · Erstes vollständiges Bild" : /\.gif$/i.test(filename) ? "GIF · Erstes Bild" : undefined} loading="lazy" onError={() => setUrl(null)} />{aseprite && <span className="model-thumbnail-status">Erstes Bild</span>}</> : <span ref={placeholder} aria-hidden="true">▧</span>;
+  return url ? <><img className="asset-thumbnail" src={url} alt="" draggable={false} title={aseprite ? tr("Aseprite · Erstes vollständiges Bild") : /\.gif$/i.test(filename) ? tr("GIF · Erstes Bild") : undefined} loading="lazy" onError={() => setUrl(null)} />{aseprite && <span className="model-thumbnail-status">{tr("Erstes Bild")}</span>}</> : <span ref={placeholder} aria-hidden="true">▧</span>;
 }
 
 export default function ImagePreview({ file }: { file: { id: number; originalFilename: string } }) {
@@ -91,7 +92,7 @@ function StaticImagePreview({ file }: { file: { id: number; originalFilename: st
     void invoke<ModelResources>("sheet_resources", { fileId: file.id }).then(async (prepared) => {
       if (!active) return;
       snapshotId = prepared.snapshotId;
-      if (prepared.errors.length || prepared.resources.length !== 1 || prepared.resources[0].relativePath !== prepared.entryPath) throw new Error("Keine eindeutig vorbereitete Bilddatei verfügbar.");
+      if (prepared.errors.length || prepared.resources.length !== 1 || prepared.resources[0].relativePath !== prepared.entryPath) throw new Error(tr("Keine eindeutig vorbereitete Bilddatei verfügbar."));
       const preview = await loadPreviewImage(fileSrc(prepared.resources[0].path), file.originalFilename, controller.signal);
       if (!active) { preview.release(); return; }
       release = preview.release;
@@ -99,7 +100,7 @@ function StaticImagePreview({ file }: { file: { id: number; originalFilename: st
       setImage(preview.image);
       setZoom(imageFit(preview.image.naturalWidth, preview.image.naturalHeight, viewport.current?.clientWidth ?? 240, viewport.current?.clientHeight ?? 240));
     }).catch((reason: unknown) => {
-      if (active) setError(errorMessage(reason, "Die Bilddatei ist nicht verfügbar."));
+      if (active) setError(errorMessage(reason, tr("Die Bilddatei ist nicht verfügbar.")));
     });
     return () => { active = false; controller.abort(); exportJob.current?.controller.abort(); exportJob.current = null; if (snapshotId) void invoke("cancel_sprite_export", { snapshotId, dispose: true }).catch(() => {}); release(); };
   }, [file.id, file.originalFilename]);
@@ -110,8 +111,8 @@ function StaticImagePreview({ file }: { file: { id: number; originalFilename: st
     // A delayed cancellation must settle before another export can reuse this sheet pin.
     job.cancellation = Promise.resolve().then(() => invoke<void>("cancel_sprite_export", { snapshotId: job.snapshotId, dispose: false })).catch((reason: unknown) => {
       if (exportJob.current === job) {
-        const detail = errorMessage(reason, "Die native Bestätigung ist nicht verfügbar.");
-        setExportStatus(`Abbruch konnte nicht bestätigt werden: ${detail} Prüfe den Zielordner vor einem erneuten Export.`);
+        const detail = errorMessage(reason, tr("Die native Bestätigung ist nicht verfügbar."));
+        setExportStatus(tr("Abbruch konnte nicht bestätigt werden: {0} Prüfe den Zielordner vor einem erneuten Export.", detail));
       }
     });
     job.controller.abort();
@@ -128,16 +129,16 @@ function StaticImagePreview({ file }: { file: { id: number; originalFilename: st
       const plan = mode === "packed" ? () => packedSpriteExportPlan(image, { ...layout }, fps, controller.signal) : spriteExportPlan(image.naturalWidth, image.naturalHeight, layout, fps, mode);
       const path = await deliverSpriteExport(image, plan, { snapshotId: snapshot.snapshotId, fileId: file.id, filename: file.originalFilename }, controller.signal,
         async () => {
-          const parent = await open({ directory: true, multiple: false, title: "Projektordner für Sprite-Export auswählen" });
+          const parent = await open({ directory: true, multiple: false, title: tr("Projektordner für Sprite-Export auswählen") });
           if (typeof parent === "string" && !controller.signal.aborted) timer = setTimeout(() => {
-            cancelExport(job, "Zeitlimit von 30 Sekunden erreicht. Ein bereits gespeicherter Export bleibt erhalten.");
+            cancelExport(job, tr("Zeitlimit von 30 Sekunden erreicht. Ein bereits gespeicherter Export bleibt erhalten."));
           }, 30_000);
           return parent;
         },
         (bytes) => invoke<{ status: string; path?: string }>("export_sprite", bytes));
-      if (path && exportJob.current === job) setExportStatus(`Sprite-Export gespeichert: ${path}`);
+      if (path && exportJob.current === job) setExportStatus(tr("Sprite-Export gespeichert: {0}", path));
     } catch (reason) {
-      if (exportJob.current === job && !controller.signal.aborted) setExportStatus(errorMessage(reason, "Sprite-Export fehlgeschlagen."));
+      if (exportJob.current === job && !controller.signal.aborted) setExportStatus(errorMessage(reason, tr("Sprite-Export fehlgeschlagen.")));
     } finally {
       clearTimeout(timer);
       if (job.cancellation) await job.cancellation;
@@ -148,7 +149,7 @@ function StaticImagePreview({ file }: { file: { id: number; originalFilename: st
   useEffect(() => {
     if (!image || !canvas.current) return;
     const context = canvas.current.getContext("2d");
-    if (!context) { setError("Die Bildvorschau ist in dieser Ansicht nicht verfügbar."); return; }
+    if (!context) { setError(tr("Die Bildvorschau ist in dieser Ansicht nicht verfügbar.")); return; }
     canvas.current.width = width;
     canvas.current.height = height;
     context.imageSmoothingEnabled = !pixel;
@@ -164,44 +165,44 @@ function StaticImagePreview({ file }: { file: { id: number; originalFilename: st
 
   return <>
     <div ref={viewport} className="image-viewport transparency-background">
-      <canvas ref={canvas} aria-label={`Bildvorschau: ${file.originalFilename}`}
+      <canvas ref={canvas} aria-label={tr("Bildvorschau: {0}", file.originalFilename)}
         style={{ width: width * zoom, height: height * zoom, imageRendering: pixel ? "pixelated" : "auto" }} />
     </div>
-    {!image && !error && <p className="detail-hint" role="status">Bild wird geladen …</p>}
+    {!image && !error && <p className="detail-hint" role="status">{tr("Bild wird geladen …")}</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
     {image && <>
-      <p className="detail-hint">{image.naturalWidth} × {image.naturalHeight} Pixel · Transparenz auf Schachbrett</p>
+      <p className="detail-hint">{image.naturalWidth} × {image.naturalHeight} {tr("Pixel · Transparenz auf Schachbrett")}</p>
       <div className="visual-controls">
-        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label="Bildzoom" type="range" min="0.01" max="8" step="0.01" value={zoom}
+        <label>Zoom · {Math.round(zoom * 100)} %<input aria-label={tr("Bildzoom")} type="range" min="0.01" max="8" step="0.01" value={zoom}
           onChange={(event) => setZoom(Number(event.target.value))} /></label>
-        <div className="visual-buttons"><button className="button outlined" onClick={fit}>Einpassen</button>
+        <div className="visual-buttons"><button className="button outlined" onClick={fit}>{tr("Einpassen")}</button>
           <button className="button outlined" onClick={() => setZoom(1)}>100 %</button></div>
-        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />Pixelansicht</label>
+        <label className="checkbox-label"><input type="checkbox" checked={pixel} onChange={(event) => setPixel(event.target.checked)} />{tr("Pixelansicht")}</label>
       </div>
-      <details className="sprite-controls" onToggle={(event) => { if (!event.currentTarget.open) setPlaying(false); }}><summary>Spritesheet-Rasteranimation</summary>
+      <details className="sprite-controls" onToggle={(event) => { if (!event.currentTarget.open) setPlaying(false); }}><summary>{tr("Spritesheet-Rasteranimation")}</summary>
         <fieldset disabled={exporting} style={{ border: 0, padding: 0, margin: 0 }}><div className="sprite-grid-controls">
-          <label>Spalten<input aria-label="Spritesheet-Spalten" type="number" min="1" max={image.naturalWidth} step="1" value={layout.columns} onChange={(event) => changeLayout("columns", Number(event.target.value))} /></label>
-          <label>Zeilen<input aria-label="Spritesheet-Zeilen" type="number" min="1" max={image.naturalHeight} step="1" value={layout.rows} onChange={(event) => changeLayout("rows", Number(event.target.value))} /></label>
-          <label>Rand links<input aria-label="Spritesheet-Rand-links" type="number" min="0" max={image.naturalWidth} step="1" value={layout.left} onChange={(event) => changeLayout("left", Number(event.target.value))} /></label>
-          <label>Rand oben<input aria-label="Spritesheet-Rand-oben" type="number" min="0" max={image.naturalHeight} step="1" value={layout.top} onChange={(event) => changeLayout("top", Number(event.target.value))} /></label>
-          <label>Rand rechts<input aria-label="Spritesheet-Rand-rechts" type="number" min="0" max={image.naturalWidth} step="1" value={layout.right} onChange={(event) => changeLayout("right", Number(event.target.value))} /></label>
-          <label>Rand unten<input aria-label="Spritesheet-Rand-unten" type="number" min="0" max={image.naturalHeight} step="1" value={layout.bottom} onChange={(event) => changeLayout("bottom", Number(event.target.value))} /></label>
-          <label>Abstand horizontal<input aria-label="Spritesheet-Abstand-X" type="number" min="0" max={image.naturalWidth} step="1" value={layout.gapX} onChange={(event) => changeLayout("gapX", Number(event.target.value))} /></label>
-          <label>Abstand vertikal<input aria-label="Spritesheet-Abstand-Y" type="number" min="0" max={image.naturalHeight} step="1" value={layout.gapY} onChange={(event) => changeLayout("gapY", Number(event.target.value))} /></label>
-          <label>FPS<input aria-label="Spritesheet-FPS" type="number" min="1" max="60" step="1" value={fps} onChange={(event) => {
+          <label>{tr("Spalten")}<input aria-label={tr("Spritesheet-Spalten")} type="number" min="1" max={image.naturalWidth} step="1" value={layout.columns} onChange={(event) => changeLayout("columns", Number(event.target.value))} /></label>
+          <label>{tr("Zeilen")}<input aria-label={tr("Spritesheet-Zeilen")} type="number" min="1" max={image.naturalHeight} step="1" value={layout.rows} onChange={(event) => changeLayout("rows", Number(event.target.value))} /></label>
+          <label>{tr("Rand links")}<input aria-label={tr("Spritesheet-Rand-links")} type="number" min="0" max={image.naturalWidth} step="1" value={layout.left} onChange={(event) => changeLayout("left", Number(event.target.value))} /></label>
+          <label>{tr("Rand oben")}<input aria-label={tr("Spritesheet-Rand-oben")} type="number" min="0" max={image.naturalHeight} step="1" value={layout.top} onChange={(event) => changeLayout("top", Number(event.target.value))} /></label>
+          <label>{tr("Rand rechts")}<input aria-label={tr("Spritesheet-Rand-rechts")} type="number" min="0" max={image.naturalWidth} step="1" value={layout.right} onChange={(event) => changeLayout("right", Number(event.target.value))} /></label>
+          <label>{tr("Rand unten")}<input aria-label={tr("Spritesheet-Rand-unten")} type="number" min="0" max={image.naturalHeight} step="1" value={layout.bottom} onChange={(event) => changeLayout("bottom", Number(event.target.value))} /></label>
+          <label>{tr("Abstand horizontal")}<input aria-label={tr("Spritesheet-Abstand-X")} type="number" min="0" max={image.naturalWidth} step="1" value={layout.gapX} onChange={(event) => changeLayout("gapX", Number(event.target.value))} /></label>
+          <label>{tr("Abstand vertikal")}<input aria-label={tr("Spritesheet-Abstand-Y")} type="number" min="0" max={image.naturalHeight} step="1" value={layout.gapY} onChange={(event) => changeLayout("gapY", Number(event.target.value))} /></label>
+          <label>FPS<input aria-label={tr("Spritesheet-FPS")} type="number" min="1" max="60" step="1" value={fps} onChange={(event) => {
             setFps(Number(event.target.value)); setPlaying(false);
           }} /></label>
         </div>
-        {!validGrid && <p className="inline-error" role="alert">Wähle positive Zeilen/Spalten und nicht negative ganze Ränder/Abstände, die das Bild in ganze Zellen teilen.</p>}
-        {!validFps && <p className="inline-error" role="alert">Wähle eine ganze Bildrate zwischen 1 und 60 FPS.</p>}
-        <div className="visual-buttons"><button className="button outlined" disabled={!validGrid || !validFps || count < 2} onClick={() => setPlaying((current) => !current)}>{playing ? "Pause" : "Animation abspielen"}</button>
-          <button className="button outlined" disabled={!validGrid || count < 2} onClick={() => { setPlaying(false); setFrame((current) => (current + 1) % count); }}>Nächstes Bild</button></div>
-        <p className="detail-hint" role="status">{crop ? `Bild ${frame % count + 1} / ${count} · ${crop.width} × ${crop.height} Pixel pro Bild · Ursprung (${crop.x}, ${crop.y})` : "Kein gültiger Bildausschnitt · vollständiges Bild als Vorschau"}</p>
-        <div className="visual-buttons"><button className="button outlined" disabled={!snapshot || !validGrid || !validFps} onClick={() => void exportSheet("frames")}>PNG-Bilder exportieren</button><button className="button outlined" disabled={!snapshot || !validGrid || !validFps} onClick={() => void exportSheet("atlas")}>Atlas exportieren</button><button className="button outlined" disabled={!snapshot || !validGrid || !validFps} onClick={() => void exportSheet("packed")}>Gepackten Atlas exportieren</button></div>
-        <p className="detail-hint">Export in einen neuen Ordner, maximal 256 Bilder und 8 MiPixel.</p></fieldset>
-        {exporting && <><p className="detail-hint" role="status">Sprite-Export wird vorbereitet …</p><button className="button outlined" onClick={() => {
-          if (exportJob.current) cancelExport(exportJob.current, "Abbruch angefordert. Ein bereits gespeicherter Export bleibt erhalten.");
-        }}>Export abbrechen</button></>}
+        {!validGrid && <p className="inline-error" role="alert">{tr("Wähle positive Zeilen/Spalten und nicht negative ganze Ränder/Abstände, die das Bild in ganze Zellen teilen.")}</p>}
+        {!validFps && <p className="inline-error" role="alert">{tr("Wähle eine ganze Bildrate zwischen 1 und 60 FPS.")}</p>}
+        <div className="visual-buttons"><button className="button outlined" disabled={!validGrid || !validFps || count < 2} onClick={() => setPlaying((current) => !current)}>{playing ? "Pause" : tr("Animation abspielen")}</button>
+          <button className="button outlined" disabled={!validGrid || count < 2} onClick={() => { setPlaying(false); setFrame((current) => (current + 1) % count); }}>{tr("Nächstes Bild")}</button></div>
+        <p className="detail-hint" role="status">{crop ? tr("Bild {0} / {1} · {2} × {3} Pixel pro Bild · Ursprung ({4}, {5})", frame % count + 1, count, crop.width, crop.height, crop.x, crop.y) : tr("Kein gültiger Bildausschnitt · vollständiges Bild als Vorschau")}</p>
+        <div className="visual-buttons"><button className="button outlined" disabled={!snapshot || !validGrid || !validFps} onClick={() => void exportSheet("frames")}>{tr("PNG-Bilder exportieren")}</button><button className="button outlined" disabled={!snapshot || !validGrid || !validFps} onClick={() => void exportSheet("atlas")}>{tr("Atlas exportieren")}</button><button className="button outlined" disabled={!snapshot || !validGrid || !validFps} onClick={() => void exportSheet("packed")}>{tr("Gepackten Atlas exportieren")}</button></div>
+        <p className="detail-hint">{tr("Export in einen neuen Ordner, maximal 256 Bilder und 8 MiPixel.")}</p></fieldset>
+        {exporting && <><p className="detail-hint" role="status">{tr("Sprite-Export wird vorbereitet …")}</p><button className="button outlined" onClick={() => {
+          if (exportJob.current) cancelExport(exportJob.current, tr("Abbruch angefordert. Ein bereits gespeicherter Export bleibt erhalten."));
+        }}>{tr("Export abbrechen")}</button></>}
         {exportStatus && <p className="detail-hint" role="status">{exportStatus}</p>}
       </details>
     </>}
