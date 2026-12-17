@@ -234,13 +234,6 @@ export default function Catalog({ ws, file, importActive, openLibrary, reference
           {(filteredFolderPath || filteredPackage) && <p className="catalog-path" title={filteredFolderPath ?? filteredPackage?.name}>{filteredFolderPath ?? filteredPackage?.name}</p>}
           <h1>{query.collection ? tr(query.collection.name) : CATALOG_TYPES.find((item) => item.value === (workflow ?? kind ?? ""))?.label}</h1>
         </div>
-        {folderId !== null && <button className="button outlined" disabled={actionsDisabled} title={tr("Gewählte Varianten, Begleitdateien, manifest.json und CREDITS.md in einen neuen Ordner kopieren")}
-          onClick={() => void act(tr("Projekt wird exportiert …"), async () => {
-            const result = await exportProject(folderId, invoke,
-              async () => await open({ directory: true, multiple: false, title: tr("Zielordner für {0} auswählen", filteredFolderPath) }),
-              (message) => confirm(message, { title: tr("Vor dem Export"), kind: "warning", okLabel: tr("Exportieren"), cancelLabel: tr("Abbrechen") }));
-            if (result?.status === "exported") setNotice({ tone: "success", message: tr("Projekt exportiert: {0} · {1}", result.path, bytes(result.sizeBytes ?? 0)) });
-          })}><Icon name="download" />{tr("Projekt exportieren …")}</button>}
         <div className="catalog-tools">
           <button className="button outlined selection-toggle" aria-pressed={ws.selectMode}
             onClick={() => ws.selectMode ? clearSelection() : ws.setSelectMode(true)}>{ws.selectMode ? tr("Fertig") : tr("Auswählen")}</button>
@@ -260,6 +253,18 @@ export default function Catalog({ ws, file, importActive, openLibrary, reference
           </button>}
         </div>
       </div>
+      {folderId !== null && <div className="project-destinations">
+        <button className="button outlined" disabled={actionsDisabled} title={tr("Gewählte Varianten, Begleitdateien, manifest.json und CREDITS.md in einen neuen Ordner kopieren")}
+          onClick={() => void act(tr("Projekt wird exportiert …"), async () => {
+            const result = await exportProject(folderId, invoke,
+              async () => await open({ directory: true, multiple: false, title: tr("Zielordner für {0} auswählen", filteredFolderPath) }),
+              (message) => confirm(message, { title: tr("Vor dem Export"), kind: "warning", okLabel: tr("Exportieren"), cancelLabel: tr("Abbrechen") }));
+            if (result?.status === "exported") setNotice({ tone: "success", message: tr("Projekt exportiert: {0} · {1}", result.path, bytes(result.sizeBytes ?? 0)) });
+        })}><Icon name="download" />{tr("Projekt exportieren …")}</button>
+        <button className="button outlined godot-trigger" disabled={actionsDisabled} onClick={() => ws.setOverlay("godot")}>
+          <Icon name="arrow" />{tr("An Godot senden …")}
+        </button>
+      </div>}
       <div className="catalog-options">
         <FilterChips query={query} scope={filteredFolderPath ?? filteredPackage?.name} />
         <div id="catalog-filter-panel" className="catalog-filter-panel" hidden={!filtersOpen}>

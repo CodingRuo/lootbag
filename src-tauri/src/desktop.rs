@@ -1,7 +1,7 @@
 use crate::library::transfers::{Configuration, Manager as Transfers, Status as TransferStatus};
 use crate::library::{
-    lock_instance, retire_drag_cache, AssetPackage, AudioCriteria, AudioMetadata, AudioStatus,
-    AudioWaveform, BulkAction, BulkResult, BulkSelection, CatalogFilters, CatalogPage,
+    godot, lock_instance, retire_drag_cache, AssetPackage, AudioCriteria, AudioMetadata,
+    AudioStatus, AudioWaveform, BulkAction, BulkResult, BulkSelection, CatalogFilters, CatalogPage,
     CatalogQuery, DragSource, DragStage, DuplicateCopy, EmbeddedAudioTags, EmptiedTrash,
     ExportOutcome, ImageGroup, ImageWorkflow, ImportControl, ImportProgress, KindCounts, Library,
     ModelResources, PackageInfo, PackageInfoDetails, ProjectExportPlan, ProjectFolder,
@@ -21,6 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 #[derive(Default)]
 struct Session {
     transfers: Transfers,
+    godot_publish: Mutex<()>,
     root: Mutex<Option<PathBuf>>,
     import_gate: Mutex<()>,
     // Opening a library cleans its staging area. Only activation and another import
@@ -1247,6 +1248,124 @@ async fn set_folder_member(
 }
 
 #[tauri::command]
+async fn godot_link(
+    app: AppHandle,
+    root: String,
+    folder_id: i64,
+    marker: Option<String>,
+    disconnect: bool,
+) -> Result<Option<PathBuf>> {
+    let root = storage_root(&app, &root)?;
+    if let Some(path) = &marker {
+        selected_path(&app, Path::new(path))?
+    }
+    background(move || {
+        let _gate = catalog_write(&app, &root)?;
+        let config = app
+            .path()
+            .app_config_dir()
+            .map_err(|_| "Konfigurationsordner fehlt")?;
+        let path = godot::settings_path(&config, &root, folder_id)?;
+        if disconnect {
+            godot::save(&path, None)?;
+            return Ok(None);
+        }
+        let existing = godot::load(&path)?;
+        if let Some(chosen) = marker {
+            let lib = Library::writable(&root)?;
+            if !lib.folders()?.iter().any(|f| f.id == folder_id) {
+                return Err("Projektordner nicht im Katalog".into());
+            }
+            let link = godot::Link::connect(&lib, Path::new(&chosen))?;
+            if !existing
+                .as_ref()
+                .is_some_and(|prior| prior.same_project(&link))
+            {
+                fs::create_dir_all(config).map_err(|e| e.to_string())?;
+                godot::save(&path, Some(&link))?;
+            }
+            return Ok(Some(link.root));
+        }
+        Ok(existing.map(|l| l.root))
+    })
+    .await
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum GodotAction {
+    Preview,
+    Download,
+    Apply,
+}
+
+#[tauri::command]
+async fn godot_changes(
+    app: AppHandle,
+    root: String,
+    folder_id: i64,
+    action: GodotAction,
+    token: Option<String>,
+    language: String,
+) -> Result<godot::Plan> {
+    let root = storage_root(&app, &root)?;
+    background(move || {
+        // Previews and downloads write no game files. Only publishing needs the catalog gate.
+        let _gate = if matches!(action, GodotAction::Apply) {
+            Some(catalog_write(&app, &root)?)
+        } else {
+            None
+        };
+        let config = app
+            .path()
+            .app_config_dir()
+            .map_err(|_| "Konfigurationsordner fehlt")?;
+        let settings = godot::settings_path(&config, &root, folder_id)?;
+        let mut link = godot::load(&settings)?.ok_or("Kein Godot-Projekt verbunden.")?;
+        let transfers = &app.state::<Session>().inner().transfers;
+        let cloud = transfers.cloud_import(&root).is_some();
+        let lib = Library::writable(&root)?;
+        let mut plan = link.plan(&lib, folder_id, language == "en", cloud)?;
+        match action {
+            GodotAction::Preview => {}
+            GodotAction::Download => {
+                if token.as_ref() != Some(&plan.token) {
+                    return Err("Die Vorschau ist veraltet. Bitte erneut prüfen.".into());
+                }
+                let mut packages = std::collections::HashSet::new();
+                for &(package, file, all) in &plan.downloads {
+                    if all && packages.insert(package) {
+                        transfers.fetch(&root, package, Some(file), false, true)?;
+                    }
+                }
+                let mut files = std::collections::HashSet::new();
+                for &(package, file, _) in &plan.downloads {
+                    if !packages.contains(&package) && files.insert(file) {
+                        transfers.fetch(&root, package, Some(file), false, false)?;
+                    }
+                }
+                if active_root(&app)? != root {
+                    return Err("Bibliothek gewechselt".into());
+                }
+                start_backfill(&app, root);
+                plan = link.plan(&lib, folder_id, language == "en", cloud)?;
+                if !plan.downloads.is_empty() {
+                    return Err(
+                        "Dateien fehlen nach dem Laden. Prüfe S3, Cache und Modellverweise.".into(),
+                    );
+                }
+            }
+            GodotAction::Apply => {
+                let _publishing = file_gate(&app.state::<Session>().inner().godot_publish)?;
+                link.apply(&lib, &settings, &plan, token.as_deref().unwrap_or_default())?;
+            }
+        }
+        Ok(plan)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn plan_project_export(app: AppHandle, folder_id: i64) -> Result<ProjectExportPlan> {
     let root = active_root(&app)?;
     background(move || Library::writable(&root)?.plan_project_export(folder_id)).await
@@ -2025,6 +2144,8 @@ pub fn run() {
             add_to_folder,
             remove_from_folder,
             set_folder_member,
+            godot_link,
+            godot_changes,
             plan_project_export,
             export_project,
             trash_package,
@@ -2073,9 +2194,24 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("Lootbag could not start")
-        .run(|_, event| {
+        .run(|app, event| {
+            let publishing = || {
+                matches!(
+                    app.state::<Session>().godot_publish.try_lock(),
+                    Err(TryLockError::WouldBlock)
+                )
+            };
+            if let tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::CloseRequested { ref api, .. },
+                ..
+            } = event
+            {
+                if publishing() {
+                    api.prevent_close();
+                }
+            }
             if let tauri::RunEvent::ExitRequested { api, .. } = event {
-                if updates::installing() {
+                if updates::installing() || publishing() {
                     api.prevent_exit();
                 }
             }

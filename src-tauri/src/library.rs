@@ -75,6 +75,8 @@ pub use drag_out::{
     css_point, lock_instance, retire_drag_cache, DragGesture, DragItem, DragSource, DragStage,
     DragStep, Trash,
 };
+#[cfg(any(feature = "desktop", test))]
+pub(crate) use project_export::godot;
 pub use project_export::ProjectExportPlan;
 #[path = "package_info.rs"]
 mod package_info;

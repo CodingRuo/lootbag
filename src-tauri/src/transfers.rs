@@ -50,9 +50,11 @@ fn valid_hash(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())
 }
 fn safe_path(s: &str) -> bool {
-    s.starts_with("packages/")
-        && !s.starts_with("packages/.")
-        && s.len() < 4096
+    s.starts_with("packages/") && !s.starts_with("packages/.") && portable_path(s)
+}
+
+pub(super) fn portable_path(s: &str) -> bool {
+    s.len() < 4096
         && s.split('/').all(|c| {
             !c.is_empty()
                 && c != "."

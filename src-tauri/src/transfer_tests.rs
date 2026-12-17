@@ -437,7 +437,25 @@ fn live_two_devices() {
     assert_eq!(b.folders().unwrap()[0].name, "Game");
     assert_eq!(b.packages().unwrap().len(), 1);
     assert!(b.resolve_preview(file).is_err());
+    let game = ws.0.join("godot");
+    fs::create_dir(&game).unwrap();
+    let marker = game.join("project.godot");
+    fs::write(&marker, "config_version=5").unwrap();
+    let mut link = crate::library::godot::Link::connect(&b, &marker).unwrap();
+    let settings = ws.0.join("link.json");
+    if cfg.s3 {
+        let pending = link.plan(&b, folder.id, false, true).unwrap();
+        assert_eq!(pending.downloads, [(pack.id, file, false)]);
+        assert!(link.apply(&b, &settings, &pending, &pending.token).is_err());
+        assert!(!game.join("assets").exists());
+    }
     right.download(pack.id, Some(file), false, false).unwrap();
+    let ready = link.plan(&b, folder.id, false, cfg.s3).unwrap();
+    link.apply(&b, &settings, &ready, &ready.token).unwrap();
+    assert_eq!(
+        fs::read(game.join("assets/lootbag/music.wav")).unwrap(),
+        fs::read(b.resolve_preview(file).unwrap()).unwrap()
+    );
     assert_eq!(
         fs::read(b.resolve_preview(file).unwrap()).unwrap(),
         fs::read(if cfg.s3 {

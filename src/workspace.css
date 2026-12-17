@@ -116,3 +116,32 @@
 .update-dialog input { accent-color: var(--accent); }
 .update-dialog progress { width: 100%; accent-color: var(--flare); }
 .update-actions { flex-wrap: wrap; margin-top: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+
+.project-destinations, .godot-dialog header, .godot-dialog footer, .godot-target, .godot-filters {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.project-destinations { margin: 0 0 10px; }
+.project-destinations .button, .godot-dialog .button { min-height: 32px; padding: 6px 10px; font-size: 12px; }
+.project-destinations .button svg { width: 15px; height: 15px; }
+.project-destinations .godot-trigger { color: var(--accent); }
+.godot-dialog { width: min(660px, 94vw); padding: 18px 22px; overflow-wrap: anywhere; }
+.godot-dialog header, .godot-target { justify-content: space-between; }
+.godot-dialog h2 { font-size: 17px; margin: 0; }
+.godot-dialog label { display: grid; gap: 6px; margin-top: 16px; color: var(--muted); font-size: 12px; }
+.godot-dialog select { min-width: 0; color: var(--fg); background: var(--surface); padding: 8px; border: 1px solid var(--control-line); border-radius: 5px; }
+.godot-dialog p { margin: 13px 0 0; color: var(--muted); line-height: 1.5; }
+.godot-target { margin: 16px 0; }
+.godot-target > div { flex: 1; min-width: 0; }
+.godot-target strong { color: var(--accent); font: 500 13px var(--mono); }
+.godot-target p { margin: 3px 0 0; font-size: 12px; }
+.godot-filters { border-bottom: 1px solid var(--line); }
+.godot-filters button { color: var(--muted); padding: 8px 6px; border-bottom: 2px solid transparent; }
+.godot-filters button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.godot-files { margin: 0; list-style: none; padding: 0; max-height: 30dvh; overflow-y: auto; }
+.godot-files li { display: grid; grid-template-columns: 134px 1fr max-content; gap: 10px; align-items: baseline; padding: 9px 5px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.godot-files li span:last-child { color: var(--muted); font: 11px var(--mono); }
+.godot-files [data-tone=active] { color: var(--accent); }
+.godot-files [data-tone=quiet] { color: var(--muted); }
+.godot-files [data-tone=warn], .godot-dialog .godot-warning { color: #e7bd83; }
+.godot-dialog footer { margin-top: 17px; }
+.godot-dialog footer div { flex: 1 1 140px; color: var(--soft); font-size: 12px; line-height: 1.5; }

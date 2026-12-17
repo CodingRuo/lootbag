@@ -525,6 +525,49 @@ partial folder and names it in the error ("Export unvollständig: …"); nothing
 in it is deleted. The copy runs in one background
 step without progress or cancellation. Game-project profiles are not built yet.
 
+## Send to Godot
+
+1. Collect assets in a Lootbag project folder. Choose **Send to Godot…** in
+   that folder or search for **Godot** with ⌘K (Ctrl+K on Windows).
+2. Select the game's `project.godot`. The preview covers the entire Lootbag
+   folder, including subfolders and chosen variants, regardless of search
+   filters. Selecting a project writes no files into the game.
+3. If prompted, download missing managed files from S3. Models use the
+   existing whole-package download so their companion files are available.
+   You can close the dialog during a download. Reopen it to review the plan.
+4. Choose **Apply changes** to copy new and updated files to
+   `res://assets/lootbag/`. Let Godot rescan the project. Its own import
+   settings, UIDs, scenes, resources and `.godot/` data stay under its control.
+
+Run the same action again when source files change. Rescan linked source
+folders in Lootbag first. This is a manual, one-way transfer. It needs no
+editor plugin. The existing one-time project export still requires a new
+destination.
+
+Lootbag remembers one target per library and project folder on this device.
+It stores the destination, file names and SHA-256 hashes in the app's local
+configuration directory. Disconnecting forgets this record and leaves the
+game alone. A later connection will treat existing files as conflicts.
+
+| What the preview shows | What happens when you apply |
+|---|---|
+| New or changed | Copy only if the destination is free or still matches the last copy. |
+| Unchanged | Leave the file and its timestamp alone. |
+| Conflict | Keep an existing foreign file, a local edit or a local deletion. A conflict in a model also protects its other files. |
+| Missing or skipped | Keep earlier copies in the game. A missing chosen variant never silently switches to another format. |
+
+Supported sources are PNG, JPEG, TGA, WebP, WAV, OGG, MP3, GLB, glTF, FBX,
+OBJ, TTF and OTF, plus model buffers, materials and supported textures.
+Models with unresolved texture substitutions are skipped. The preview
+includes a separate `CREDITS.md`. When the transfer is incomplete or earlier
+assets remain in the game, Lootbag keeps existing credits for manual review.
+
+The app rechecks the preview before copying. It stages changes in a hidden
+directory on the game's volume and uses hard links for backups and exclusive
+creation. Use a local filesystem with hard-link support. If a write fails,
+Lootbag tries to roll back the batch and reports the backup location if it
+cannot restore safely. Keep your project in version control.
+
 ## Neu einlesen
 
 `Neu einlesen` in a package's `⋯` menu scans the package's files again with the

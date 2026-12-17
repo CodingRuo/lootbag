@@ -19,6 +19,7 @@ local unless you connect your own storage.
 - **Find things fast**: prefix search (`barr nuk` finds `SM_Prop_Barrel_Nuke_01`), automatic tags from file and folder names, filters, saved searches.
 - **Spot duplicates** across packs and bundles.
 - **Project folders**: collect assets for a game, give them roles, pick variants, and export them with `manifest.json` and a `CREDITS.md` built from each pack's licence info.
+- **[Send to Godot](docs/features.md#send-to-godot)** from a project folder or the command palette. Review changes, keep local edits and copy updated files to stable paths for reimport.
 - **Sprite tools**: frame grids, atlas and packed-atlas export with `sprite.json`.
 
 The full behavior, limits and edge cases are in [docs/features.md](docs/features.md).

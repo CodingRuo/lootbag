@@ -13,6 +13,10 @@ use std::{
 const MAX_MEMBERS: usize = 10_000;
 pub(super) const MAX_SCAN_BYTES: u64 = 256 * 1024 * 1024;
 
+#[cfg(any(feature = "desktop", test))]
+#[path = "godot.rs"]
+pub(crate) mod godot;
+
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectExportPlan {
@@ -28,6 +32,9 @@ pub struct ProjectExportPlan {
 }
 
 struct Member {
+    folder_id: i64,
+    variant_missing: bool,
+    external: bool,
     /// Subfolder path below the exported folder, "" or ending in "/".
     dir: String,
     asset_id: i64,
@@ -61,7 +68,8 @@ impl Library {
             .prepare(
                 "WITH RECURSIVE tree(id, dir) AS (SELECT id, '' FROM folders WHERE id = ?1
                 UNION ALL SELECT f.id, t.dir || f.name || '/' FROM folders f JOIN tree t ON f.parent_id = t.id)
-            SELECT t.dir, a.id, a.name, fa.role, fa.file_id, p.name, p.relative_path, p.id FROM tree t
+            SELECT t.dir, a.id, a.name, fa.role, fa.file_id, p.name, p.relative_path, p.id, t.id,
+                EXISTS(SELECT 1 FROM external_sources WHERE package_id = p.id) FROM tree t
             JOIN folder_assets fa ON fa.folder_id = t.id JOIN active_assets a ON a.id = fa.asset_id
             JOIN packages p ON p.id = a.package_id ORDER BY t.dir, a.name COLLATE NOCASE, a.id",
             )
@@ -77,6 +85,8 @@ impl Library {
                     row.get::<_, String>(5)?,
                     row.get::<_, String>(6)?,
                     row.get::<_, i64>(7)?,
+                    row.get::<_, i64>(8)?,
+                    row.get::<_, bool>(9)?,
                 ))
             })
             .map_err(|e| format!("Projektordner nicht lesbar: {e}"))?
@@ -89,7 +99,19 @@ impl Library {
         let files = self.files_for_assets(&ids)?;
         let mut members = Vec::new();
         let mut infos = HashMap::new();
-        for (dir, asset_id, name, role, file_id, package, package_prefix, package_id) in rows {
+        for (
+            dir,
+            asset_id,
+            name,
+            role,
+            file_id,
+            package,
+            package_prefix,
+            package_id,
+            folder_id,
+            external,
+        ) in rows
+        {
             if let Entry::Vacant(slot) = infos.entry(package_id) {
                 slot.insert(self.package_info(package_id)?);
             }
@@ -100,6 +122,9 @@ impl Library {
                 .or(variants.first())
                 .cloned();
             let mut member = Member {
+                folder_id,
+                variant_missing: file_id.is_some() && file_id != file.as_ref().map(|f| f.id),
+                external,
                 dir,
                 asset_id,
                 name,

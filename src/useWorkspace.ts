@@ -2,7 +2,7 @@ import { chooseLanguage, language, type Language } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { defaultLayout, dimensions, isLayout, readPreference, storePreference, type Dimension } from "./workspace";
 
-export type Overlay = "commands" | "imports" | "projects" | "tags" | "preview" | null;
+export type Overlay = "commands" | "imports" | "projects" | "tags" | "preview" | "godot" | null;
 export type Workspace = ReturnType<typeof useWorkspace>;
 
 export function useWorkspace() {

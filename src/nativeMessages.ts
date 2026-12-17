@@ -1,5 +1,15 @@
 // Messages from the native backend. Keep file names and OS details outside these keys.
 export const nativeEnglish: Readonly<Record<string, string>> = {
+  "Die Vorschau ist veraltet. Bitte erneut prüfen.": "The preview is out of date. Check again before copying.",
+  "Bitte die project.godot eines vorhandenen Godot-Projekts wählen.": "Choose the project.godot file of an existing Godot project.",
+  "Unsicherer Zielpfad im Godot-Projekt.": "Unsafe destination path in the Godot project.",
+  "Godot-Dateivorgang fehlgeschlagen": "Godot file operation failed",
+  "Godot-Sicherung aufbewahrt": "Godot backup kept",
+  "Godot-Verknüpfung nicht lesbar.": "Cannot read the Godot project link.",
+  "Godot-Projekt enthält zu viele Dateien.": "Too many files in the Godot project.",
+  "Der Godot-Projektordner wurde ersetzt. Bitte neu verbinden.": "The Godot project directory was replaced. Reconnect it.",
+  "Kein Godot-Projekt verbunden.": "No Godot project connected.",
+  "Dateien fehlen nach dem Laden. Prüfe S3, Cache und Modellverweise.": "Files are missing after download. Check S3, cache space and model references.",
   "Abgleich der Datenbank fehlgeschlagen": "Database sync failed",
   "Annotationen können nicht gespeichert werden": "Cannot save annotations",
   "Annotationen können nicht geöffnet werden": "Cannot open annotations",

@@ -1,3 +1,4 @@
+import GodotDialog from "./GodotDialog";
 import { tr, paneLabel } from "./i18n.ts";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -81,6 +82,8 @@ export default function CatalogCommands({ ws, query, root, assetActions, targets
     { id: "reset", label: tr("Layout zurücksetzen"), group: tr("Ansicht"), run: ws.reset },
   );
   if (!disabled) commands.push({ id: "create", label: tr("Projektordner anlegen …"), group: tr("Projekte"), run: createFolder });
+  if (!disabled && projectFolders.length) commands.push({ id: "godot", label: tr("An Godot senden …"),
+    group: tr("Projekte"), keywords: "Godot sync res:// project.godot", run: () => ws.setOverlay("godot") });
   if (ws.storageButton.current && !ws.storageButton.current.disabled) commands.push({
     id: "storage", label: tr("Speicher & Geräte …"), keywords: tr("Sync S3 Einstellungen"), group: tr("Bibliothek"), run: () => ws.storageButton.current?.click(),
   });
@@ -106,6 +109,7 @@ export default function CatalogCommands({ ws, query, root, assetActions, targets
     return () => document.removeEventListener("keydown", shortcuts);
   });
 
+  if (ws.overlay === "godot") return <GodotDialog key={root} root={root} folders={projectFolders} initial={query.folderId} close={close} />;
   if (ws.overlay === "commands") return <CommandPalette libraryRoot={root} close={close} commands={commands}
     openAsset={asset => { query.jump(asset); if (ws.layout.hideRight) ws.toggle("hideRight"); }} />;
   if (!ws.overlay || ws.overlay === "preview") return null;

@@ -756,3 +756,204 @@ fn licence_suggestions_come_from_managed_external_and_zip_packages() {
         .license_files
         .is_empty());
 }
+
+mod godot_sync {
+    use super::*;
+    use godot::{Link, State};
+
+    fn setup() -> (Workspace, Library, i64, PathBuf) {
+        let w = Workspace::new();
+        let mut lib = fixture(&w);
+        let id = lib.create_folder("Game", None).unwrap().id;
+        let marker = w.path("game/project.godot");
+        write(
+            marker.clone(),
+            b"; Engine configuration file\nconfig_version=5\n",
+        );
+        let settings = godot::settings_path(&w.0, lib.root(), id).unwrap();
+        godot::save(&settings, Some(&Link::connect(&lib, &marker).unwrap())).unwrap();
+        (w, lib, id, settings)
+    }
+    fn preview(lib: &Library, id: i64, path: &Path) -> (Link, godot::Plan) {
+        let mut link = godot::load(path).unwrap().unwrap();
+        let plan = link.plan(lib, id, false, false).unwrap();
+        (link, plan)
+    }
+    fn publish(lib: &Library, id: i64, path: &Path) -> godot::Plan {
+        let (link, plan) = preview(lib, id, path);
+        link.apply(lib, path, &plan, &plan.token).unwrap();
+        plan
+    }
+    fn state(plan: &godot::Plan, path: &str) -> State {
+        plan.rows.iter().find(|r| r.path == path).unwrap().state
+    }
+
+    #[test]
+    fn godot_second_export_preserves_import_settings_and_skips_unchanged_files() {
+        let (w, mut lib, id, settings) = setup();
+        let sfx = lib.create_folder("SFX", Some(id)).unwrap();
+        let asset = find(&lib, "Gone", "Pack");
+        lib.add_to_folder(sfx.id, asset.id).unwrap();
+        let file = w.path("game/assets/lootbag/SFX/Gone.wav");
+        let (link, plan) = preview(&lib, id, &settings);
+        assert!(!w.path("game/assets").exists());
+        assert_eq!(state(&plan, "SFX/Gone.wav"), State::New);
+        link.apply(&lib, &settings, &plan, &plan.token).unwrap();
+        let modified = fs::metadata(&file).unwrap().modified().unwrap();
+        write(file.with_extension("wav.import"), b"uid=stable");
+        write(file.with_extension("wav.uid"), b"original");
+        let again = publish(&lib, id, &settings);
+        assert!(again.rows.iter().all(|r| r.state == State::Same));
+        assert_eq!(fs::metadata(&file).unwrap().modified().unwrap(), modified);
+        let source = lib.resolve_preview(asset.files[0].id).unwrap();
+        fs::write(&source, b"changed").unwrap();
+        let (link, plan) = preview(&lib, id, &settings);
+        assert_eq!(state(&plan, "SFX/Gone.wav"), State::Update);
+        fs::write(&source, b"another edit").unwrap();
+        assert!(link.apply(&lib, &settings, &plan, &plan.token).is_err());
+        assert_eq!(fs::read(&file).unwrap(), b"gone");
+        let (link, fresh) = preview(&lib, id, &settings);
+        assert!(link.apply(&lib, &settings, &fresh, &plan.token).is_err());
+        publish(&lib, id, &settings);
+        assert_eq!(fs::read(&file).unwrap(), b"another edit");
+        assert_eq!(
+            fs::read(file.with_extension("wav.import")).unwrap(),
+            b"uid=stable"
+        );
+        assert_eq!(
+            fs::read(file.with_extension("wav.uid")).unwrap(),
+            b"original"
+        );
+        godot::save(&settings, None).unwrap();
+        assert!(godot::load(&settings).unwrap().is_none());
+        assert!(file.is_file());
+    }
+
+    #[test]
+    fn godot_conflicts_and_removals_never_overwrite_delete_or_renumber() {
+        let (w, mut lib, id, settings) = setup();
+        let a = find(&lib, "Hit", "Pack");
+        let b = find(&lib, "Hit", "Other");
+        let wav = a.files.iter().find(|f| f.format == "WAV").unwrap();
+        lib.set_folder_member(id, a.id, Some(wav.id), None).unwrap();
+        lib.add_to_folder(id, b.id).unwrap();
+        let output = w.path("game/assets/lootbag");
+        let first = output.join("Hit.wav");
+        let second = output.join("Hit-2.wav");
+        let (link, plan) = preview(&lib, id, &settings);
+        write(first.clone(), b"foreign");
+        assert!(link.apply(&lib, &settings, &plan, &plan.token).is_err());
+        assert!(!second.exists());
+        let plan = publish(&lib, id, &settings);
+        assert_eq!(state(&plan, "Hit.wav"), State::Conflict);
+        assert_eq!(fs::read(&first).unwrap(), b"foreign");
+        assert_eq!(fs::read(&second).unwrap(), b"other wav");
+        lib.remove_from_folder(id, a.id).unwrap();
+        assert_eq!(
+            state(&publish(&lib, id, &settings), "Hit-2.wav"),
+            State::Same
+        );
+        fs::write(&second, b"local edit").unwrap();
+        assert_eq!(
+            state(&publish(&lib, id, &settings), "Hit-2.wav"),
+            State::Conflict
+        );
+        assert_eq!(fs::read(&second).unwrap(), b"local edit");
+        lib.remove_from_folder(id, b.id).unwrap();
+        assert_eq!(
+            state(&publish(&lib, id, &settings), "Hit-2.wav"),
+            State::Removed
+        );
+        assert!(second.exists());
+        lib.add_to_folder(id, b.id).unwrap();
+        fs::remove_file(&second).unwrap();
+        assert_eq!(
+            state(&publish(&lib, id, &settings), "Hit-2.wav"),
+            State::Conflict
+        );
+        assert!(!second.exists());
+    }
+
+    #[test]
+    fn godot_protects_the_whole_model_when_a_buffer_was_edited() {
+        let (w, mut lib, id, settings) = setup();
+        let model = find(&lib, "tree", "Pack");
+        lib.add_to_folder(id, model.id).unwrap();
+        let plan = publish(&lib, id, &settings);
+        let buffer = plan.rows.iter().find(|r| r.path.ends_with(".bin")).unwrap();
+        let entry = plan
+            .rows
+            .iter()
+            .find(|r| r.path.ends_with(".gltf"))
+            .unwrap();
+        let root = w.path("game/assets/lootbag");
+        fs::write(root.join(&buffer.path), b"local").unwrap();
+        fs::write(
+            lib.resolve_preview(model.files[0].id).unwrap(),
+            format!("{GLTF} "),
+        )
+        .unwrap();
+        let plan = publish(&lib, id, &settings);
+        assert_eq!(state(&plan, &buffer.path), State::Conflict);
+        assert_eq!(state(&plan, &entry.path), State::Blocked);
+        assert_eq!(fs::read_to_string(root.join(&entry.path)).unwrap(), GLTF);
+    }
+
+    #[test]
+    fn godot_missing_s3_files_require_a_separate_download_and_variant_changes_are_explicit() {
+        let (w, mut lib, id, settings) = setup();
+        let a = find(&lib, "Hit", "Pack");
+        let wav = a.files.iter().find(|f| f.format == "WAV").unwrap();
+        lib.set_folder_member(id, a.id, Some(wav.id), None).unwrap();
+        fs::remove_file(lib.resolve_preview(wav.id).unwrap()).unwrap();
+        let mut link = godot::load(&settings).unwrap().unwrap();
+        let plan = link.plan(&lib, id, false, true).unwrap();
+        assert_eq!(state(&plan, "Hit.wav"), State::Download);
+        assert!(link.apply(&lib, &settings, &plan, &plan.token).is_err());
+        assert!(!w.path("game/assets").exists());
+        assert_eq!(
+            state(&preview(&lib, id, &settings).1, "Hit.wav"),
+            State::Missing
+        );
+        lib.trash_file(wav.id).unwrap();
+        assert_eq!(preview(&lib, id, &settings).1.rows[0].state, State::Variant);
+    }
+
+    #[test]
+    fn godot_rolls_back_if_it_cannot_persist_the_new_ownership_record() {
+        let (w, mut lib, id, settings) = setup();
+        let a = find(&lib, "Gone", "Pack");
+        lib.add_to_folder(id, a.id).unwrap();
+        publish(&lib, id, &settings);
+        fs::write(lib.resolve_preview(a.files[0].id).unwrap(), b"update").unwrap();
+        let b = find(&lib, "Hit", "Other");
+        lib.add_to_folder(id, b.id).unwrap();
+        let (link, p) = preview(&lib, id, &settings);
+        assert!(link
+            .apply(&lib, &w.path("missing/state.json"), &p, &p.token)
+            .is_err());
+        assert_eq!(
+            fs::read(w.path("game/assets/lootbag/Gone.wav")).unwrap(),
+            b"gone"
+        );
+        assert!(!w.path("game/assets/lootbag/Hit.wav").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn godot_rejects_replaced_roots_symlinks_and_unrelated_files() {
+        let (w, mut lib, id, settings) = setup();
+        let a = find(&lib, "Gone", "Pack");
+        lib.add_to_folder(id, a.id).unwrap();
+        let marker = w.path("other/project.godot");
+        write(marker.clone(), b"not a project");
+        assert!(Link::connect(&lib, &marker).is_err());
+        let (mut link, p) = preview(&lib, id, &settings);
+        std::os::unix::fs::symlink(w.path("other"), w.path("game/assets")).unwrap();
+        assert!(link.apply(&lib, &settings, &p, &p.token).is_err());
+        assert!(!w.path("other/lootbag").exists());
+        fs::rename(w.path("game"), w.path("old")).unwrap();
+        write(w.path("game/project.godot"), b"config_version=5");
+        assert!(link.plan(&lib, id, false, false).is_err());
+    }
+}
