@@ -15,6 +15,7 @@ import { useCatalogQuery } from "./useCatalogQuery.ts";
 import { useAudioAnalysis } from "./useAudioAnalysis.ts";
 import { useImportQueue } from "./useImportQueue.ts";
 import Header from "./Header";
+import Transfers from "./Transfers";
 import Onboarding from "./Onboarding";
 import Sidebar from "./Sidebar";
 import Catalog from "./Catalog";
@@ -25,6 +26,7 @@ type EmptiedTrash = { packages: number; files: number; diskErrors: string[] };
 
 
 export default function App() {
+  const [storage, setStorage] = useState("");
   const [library, setLibrary] = useState<LibraryInfo | null>(null);
   const [busy, setBusy] = useState<string | null>(
     native ? "Bibliothek wird geladen …" : null,
@@ -88,7 +90,15 @@ export default function App() {
     refreshAfterAudio.current = false;
     setRevision((value) => value + 1);
   }, [audioPhase]);
-  const imports = useImportQueue({ library, actionsDisabled, mounted, operationRunning, operationGeneration, currentLibraryRoot, setBusy, setNotice, setLibrary, setRevision });
+  const imports = useImportQueue({ library, actionsDisabled, mounted, currentLibraryRoot, setNotice, setLibrary, refreshCatalog });
+  // The keychain can finish opening after the initial catalog query, even when paused.
+  useEffect(() => {
+    if (storage !== "S3") return;
+    refreshCatalog();
+    // A source drive may have been disconnected or reattached outside Lootbag.
+    window.addEventListener("focus", refreshCatalog);
+    return () => window.removeEventListener("focus", refreshCatalog);
+  }, [storage]);
 
   useEffect(() => {
     mounted.current = true;
@@ -136,6 +146,14 @@ export default function App() {
     }).then((stop) => { if (active) unlisten = stop; else stop(); }).catch(() => {});
     // Duplicate counts, auto-tags and the filter change only once their pass has finished.
     const stops: (() => void)[] = [];
+    listen<string>("library-synced", ({ payload }) => {
+      if (!active || payload !== currentLibraryRoot.current) return;
+      invoke<LibraryInfo>("get_library").then((next) => {
+        if (!active || next.root !== payload || next.root !== currentLibraryRoot.current) return;
+        setLibrary(next);
+        refreshCatalog();
+      }).catch(() => {});
+    }).then((stop) => { if (active) stops.push(stop); else stop(); }).catch(() => {});
     for (const event of ["file-hashes-progress", "auto-tags-progress"]) {
       // A hashing run may only drop hashes of changed files (`invalidated`), which changes duplicates too.
       listen<{ done: number; remaining: number; invalidated?: number }>(event, ({ payload }) => {
@@ -171,7 +189,7 @@ export default function App() {
     return () => window.removeEventListener("focus", check);
   }, [library?.root]);
 
-  useEffect(() => { setModelSelection(null); }, [library?.root, file?.id, file?.available, selected?.imageGroup?.workflow, selectedPackage?.externalRoot]);
+  useEffect(() => { setModelSelection(null); }, [library?.root, file?.id, file?.available, !!file?.sourcePreview, selected?.imageGroup?.workflow, selectedPackage?.externalRoot]);
 
   async function act(label: string, operation: (isCurrent: () => boolean) => Promise<void>) {
     if (actionsDisabled || operationRunning.current) return;
@@ -192,6 +210,7 @@ export default function App() {
   function useLibrary(info: LibraryInfo) {
     trashGeneration.current++;
     imports.resetImport();
+    setStorage("");
     currentLibraryRoot.current = info.root;
     operationGeneration.current++; operationRunning.current = false; setBusy(null);
     setSelected(null);
@@ -389,24 +408,27 @@ export default function App() {
   return (
     <div className={`app-shell ${library ? "editor-shell" : ""}`}>
       <Header library={library} actionsDisabled={actionsDisabled} busy={busy} notice={notice} setNotice={setNotice}
-        dropHover={imports.dropHover} importActive={imports.importActive} importProgress={imports.importProgress} cancelling={imports.cancelling}
+        importLabel={imports.importLabel} dropHover={imports.dropHover} importActive={imports.importActive} importProgress={imports.importProgress} cancelling={imports.cancelling}
         cancelImport={imports.cancelImport} importPackage={imports.importPackage} />
       {!library ? (
         <Onboarding actionsDisabled={actionsDisabled} createLibrary={createLibrary} openLibrary={openLibrary} />
       ) : (
         <div className="workspace">
-          <Sidebar savedSearches={query.savedSearches} searchJson={query.searchJson} applySavedSearch={query.applySavedSearch} deleteSavedSearch={query.deleteSavedSearch} library={library} traitsPending={traitsPending} catalogType={query.workflow ?? query.kind ?? ""} chooseType={query.chooseType} openLibrary={openLibrary} referenceFolder={referenceFolder} packageId={packageId} folderId={folderId} projectFolders={projectFolders} actionsDisabled={actionsDisabled}
+          <Sidebar storage={storage} importing={imports.importActive} savedSearches={query.savedSearches} searchJson={query.searchJson} applySavedSearch={query.applySavedSearch} deleteSavedSearch={query.deleteSavedSearch} library={library} traitsPending={traitsPending} catalogType={query.workflow ?? query.kind ?? ""} chooseType={query.chooseType} openLibrary={openLibrary} referenceFolder={referenceFolder} packageId={packageId} folderId={folderId} projectFolders={projectFolders} actionsDisabled={actionsDisabled}
             filterPackage={query.filterPackage} filterFolder={query.filterFolder} trashItem={trashItem} editPackageInfo={editPackageInfo} rescanPackage={rescanPackage} watchPackage={watchPackage} refreshSources={refreshSources}
             setNotice={setNotice} setShowFolderDialog={setShowFolderDialog} setShowTrash={setShowTrash} trashGeneration={trashGeneration} />
-          <Catalog library={library} query={query} audio={audio} selected={selected} setSelected={setSelected} selection={selection} setSelection={setSelection}
+          <Catalog storage={storage} library={library} query={query} audio={audio} selected={selected} setSelected={setSelected} selection={selection} setSelection={setSelection}
             setSelectedFileId={setSelectedFileId} setModelSelection={setModelSelection} filteredPackage={filteredPackage} filteredFolderPath={filteredFolderPath}
             projectFolders={projectFolders} actionsDisabled={actionsDisabled} act={act} setLibrary={setLibrary} setRevision={setRevision} setNotice={setNotice}
             trashItem={trashItem} openFile={openFile} relinkSource={relinkSource} importPackage={imports.importPackage} previewGeneration={previewGeneration} />
-          <Inspector library={library} query={query} selected={selected} setSelected={setSelected} file={file} selectedPackage={selectedPackage} projectFolders={projectFolders}
+          <Inspector storage={storage} library={library} query={query} selected={selected} setSelected={setSelected} file={file} selectedPackage={selectedPackage} projectFolders={projectFolders}
             modelSelection={modelSelection} setModelSelection={setModelSelection} setSelectedFileId={setSelectedFileId} actionsDisabled={actionsDisabled}
             act={act} setLibrary={setLibrary} setRevision={setRevision} refreshCatalog={refreshCatalog} setNotice={setNotice} trashItem={trashItem} openFile={openFile} relinkSource={relinkSource} editPackageInfo={editPackageInfo} previewGeneration={previewGeneration} />
         </div>
       )}
+      {library && <Transfers key={library.root} library={library} selected={filteredPackage ?? selectedPackage}
+        onStorage={setStorage} refresh={refreshCatalog} newLibrary={() => createLibrary(true)}
+        importing={imports.importActive || actionsDisabled} />}
       {library && showFolderDialog && (
         <FolderDialog folders={projectFolders} parentId={folderId} disabled={actionsDisabled} notice={notice}
           onCreate={createFolder} onClose={() => setShowFolderDialog(false)} />

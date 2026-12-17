@@ -32,8 +32,9 @@ const wrapName = (name: string) => name.replace(/[_-]/g, "$&\u200b");
 // Catalog column: search, filter/view tools, audio analysis, bulk actions, results and paging.
 const dragPlatform: DragPlatform = native ? mac ? "mac" : "other" : null;
 
-export default function Catalog({ library, query, audio, selected, setSelected, selection, setSelection, setSelectedFileId, setModelSelection, filteredPackage, filteredFolderPath, projectFolders, actionsDisabled, act, setLibrary, setRevision, setNotice, trashItem, openFile, relinkSource, importPackage, previewGeneration }: {
+export default function Catalog({ storage, library, query, audio, selected, setSelected, selection, setSelection, setSelectedFileId, setModelSelection, filteredPackage, filteredFolderPath, projectFolders, actionsDisabled, act, setLibrary, setRevision, setNotice, trashItem, openFile, relinkSource, importPackage, previewGeneration }: {
   library: LibraryInfo;
+  storage: string;
   query: CatalogQuery;
   audio: ReturnType<typeof useAudioAnalysis>;
   selected: Asset | null;
@@ -453,8 +454,8 @@ export default function Catalog({ library, query, audio, selected, setSelected, 
                   onClick={(event) => chooseAsset(asset, event.shiftKey ? (event.metaKey || event.ctrlKey ? "addRange" : "range") : "toggle")} />
                 <TrashActions label={`Datei ${firstFile.originalFilename}`} disabled={actionsDisabled}
                   onTrash={() => trashItem("file", firstFile.id, firstFile.originalFilename)}
-                  onOpenFile={(reveal) => openFile(firstFile, asset.packageId, reveal)}>
-                  <button className="asset-select" data-drag-card={assetKey(asset)} disabled={queryLoading} {...dragOutHandlers({ cardKey: assetKey(asset), version: resultsVersion, sources: () => dragSources(asset, selectedAssets), disabled: actionsDisabled, platform: dragPlatform, onEnd: dragOutEnded,
+                  onOpenFile={firstFile.sourcePreview ? undefined : (reveal) => openFile(firstFile, asset.packageId, reveal)}>
+                  <button className="asset-select" data-drag-card={assetKey(asset)} disabled={queryLoading} {...dragOutHandlers({ cardKey: assetKey(asset), version: resultsVersion, sources: () => dragSources(asset, selectedAssets), disabled: actionsDisabled || !!firstFile.sourcePreview, platform: dragPlatform, onEnd: dragOutEnded,
                     onError: (reason) => setNotice({ tone: "error", message: errorMessage(reason, "Die Auswahl kann nicht herausgezogen werden.") }) })} title={`${name}\n${firstFile.originalFilename}\n${asset.packageName} · ${folders}`}
                     onClick={(event) => chooseAsset(asset, event.shiftKey ? (event.metaKey || event.ctrlKey ? "addRange" : "range") : event.metaKey || event.ctrlKey ? "toggle" : "single")}
                     onKeyUp={(event) => { if (sound && event.key === " ") event.preventDefault(); }}
@@ -484,7 +485,7 @@ export default function Catalog({ library, query, audio, selected, setSelected, 
                       {catalogView === "cards" && asset.duplicates > 0 && <span className="role-chip duplicate-chip" title={`Gleicher Inhalt (Stand der letzten Prüfung) in ${asset.duplicates} weiteren ${asset.duplicates === 1 ? "Datei" : "Dateien"}`}>{asset.duplicates + 1}×</span>}
                       {catalogView === "cards" && facts}
                       {asset.imageGroup?.errors.length ? <span className="unavailable">Zuordnung prüfen</span> : null}
-                      {!firstFile.available && <span className="unavailable">Nicht verfügbar</span>}
+                      {!firstFile.available && <span className="unavailable">{storage && library.packages.find(p => p.id === asset.packageId)?.sourceKind === "managed" ? "Bei Bedarf laden" : "Nicht verfügbar"}</span>}
                     </span>
                     {catalogView === "list" && <>
                       {folderId !== null && <span className="asset-column asset-role" title="Rolle im Projekt">{role ?? "—"}</span>}

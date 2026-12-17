@@ -263,7 +263,7 @@ impl Library {
         run.check()?;
         fs::rename(staging, self.root.join(&relative_path))
             .map_err(|e| format!("Paket kann nicht gespeichert werden: {e}"))?;
-        self.save_import(name, source_path, relative_path, files, run)
+        self.save_import(name, source_path, relative_path, files, run, true)
     }
 
     fn remove_failed_import(&self, staging: &Path, relative_path: &str) {

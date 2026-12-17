@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { errorMessage } from "./errorMessage";
 import { invoke } from "@tauri-apps/api/core";
 import { confirm, open, save } from "@tauri-apps/plugin-dialog";
 import AnnotationEditor from "./AnnotationEditor";
@@ -27,8 +28,9 @@ type ExportResult =
   | { status: "exported"; path: string; sizeBytes: number };
 
 // Detail aside for the selected asset: variants, preview/properties/origin tabs and export.
-export default function Inspector({ library, query, selected, setSelected, file, selectedPackage, projectFolders, modelSelection, setModelSelection, setSelectedFileId, actionsDisabled, act, setLibrary, setRevision, refreshCatalog, setNotice, trashItem, openFile, relinkSource, editPackageInfo, previewGeneration }: {
+export default function Inspector({ storage, library, query, selected, setSelected, file, selectedPackage, projectFolders, modelSelection, setModelSelection, setSelectedFileId, actionsDisabled, act, setLibrary, setRevision, refreshCatalog, setNotice, trashItem, openFile, relinkSource, editPackageInfo, previewGeneration }: {
   library: LibraryInfo;
+  storage: string;
   query: CatalogQuery;
   selected: Asset | null;
   setSelected: Setter<Asset | null>;
@@ -52,6 +54,7 @@ export default function Inspector({ library, query, selected, setSelected, file,
   previewGeneration: number;
 }) {
   const { audioFilterCount, queryLoading, queryError, focusAssetId, focusFileId, setAudioResultsStale } = query;
+  const [fetching, setFetching] = useState<number | null>(null);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("preview");
   const facts = originFacts(selectedPackage?.info);
   const format = file && isAnimationOnly(file) ? `${file.format} · Animation` : file?.format;
@@ -194,6 +197,22 @@ export default function Inspector({ library, query, selected, setSelected, file,
     });
   }
 
+  // Keep the player mounted across publication. Reopen when a download changes its path.
+  const previewKey = file ? `${previewScope(library.root, previewGeneration)}:${file.id}:${file.available}:${!!file.sourcePreview}:${selectedPackage?.externalRoot}` : undefined;
+  const downloadButton = storage && selectedPackage?.sourceKind === "managed" && file ? (
+    <button className="button outlined" disabled={fetching !== null} onClick={async () => {
+      setNotice(null);
+      setFetching(file.id);
+      try {
+        await invoke("download_asset", { root: library.root, packageId: selectedPackage.id,
+          fileId: file.id, pin: false, companions: !!selected?.imageGroup });
+        refreshCatalog();
+      } catch (reason) { setNotice({tone:"error", message:errorMessage(reason)}); }
+      finally { setFetching(null); }
+    }}>{fetching === file.id ? "Lädt …" : file.kind === "model" || selected?.imageGroup
+      ? "Paket mit Begleitdateien laden" : "Datei laden · " + bytes(file.sizeBytes)}</button>
+  ) : null;
+
   return (
     <aside className="detail" aria-label="Ausgewähltes Asset">
       {selected && file ? (
@@ -201,13 +220,13 @@ export default function Inspector({ library, query, selected, setSelected, file,
           <div className="detail-heading">
             <TrashActions className="detail-file-actions" label={`Datei ${file.originalFilename}`} disabled={actionsDisabled}
               onTrash={() => trashItem("file", file.id, file.originalFilename)}
-              onOpenFile={(reveal) => openFile(file, selected.packageId, reveal)}>
+              onOpenFile={file.sourcePreview ? undefined : (reveal) => openFile(file, selected.packageId, reveal)}>
               <div className="detail-title">
                 <h2>{selected.imageGroup?.name ?? selected.name}</h2>
                 <p>{file.originalFilename}</p>
               </div>
             </TrashActions>
-            <p className="detail-source">{selected.packageName} · {format}</p>
+            <p className="detail-source">{selected.packageName} · {format}{file.sourcePreview && " · Vorschau aus Quellordner"}</p>
             {!selected.imageGroup && selected.files.length > 1 && <section className="variants" aria-label="Formatvarianten">
               <label>
                 Formatvariante für Vorschau und Export
@@ -244,21 +263,21 @@ export default function Inspector({ library, query, selected, setSelected, file,
                 <h3>{selected.imageGroup ? selected.imageGroup.workflow === "material" ? "Material-Vorschau" : "Sprite-Animation" : file.kind === "font" ? "Schriftprobe" : file.kind === "sound" ? "Anhören" : file.kind === "image" ? file.format === "ASEPRITE" ? "Aseprite-Animation" : "Bild & Spritesheet" : file.format === "BLEND" ? "Gespeichertes Blender-Bild" : isAnimationOnly(file) ? "Animation" : "3D-Vorschau"}</h3>
                 <span>{selected.imageGroup ? `${selected.imageGroup.fileCount} Originaldateien` : file.format === "BLEND" ? "Eingebettetes Bild" : "Originaldatei"}</span>
               </div>
-              {selected.imageGroup ? <ImageGroupPreview
-                key={`${previewScope(library.root, previewGeneration)}:${selected.imageGroup.workflow}:${file.id}:${file.available}:${selectedPackage?.externalRoot}`} fileId={file.id}
+              {!file.available && downloadButton ? downloadButton : selected.imageGroup ? <ImageGroupPreview
+                key={`${previewKey}:${selected.imageGroup.workflow}`} fileId={file.id}
                 workflow={selected.imageGroup.workflow} visible={inspectorTab === "preview"} onReady={setModelSelection}
               /> : file.format === "BLEND" ? inspectorTab === "preview" && <BlendPreview
-                key={`${previewScope(library.root, previewGeneration)}:${file.id}:${file.available}:${selectedPackage?.externalRoot}`} file={file}
+                key={previewKey} file={file}
               /> : file.kind === "model" ? <ModelPreview
-                key={`${previewScope(library.root, previewGeneration)}:${file.id}:${file.available}:${selectedPackage?.externalRoot}`} file={file} onReady={setModelSelection}
+                key={previewKey} file={file} onReady={setModelSelection}
                 {...{ visible: inspectorTab === "preview" }}
               /> : inspectorTab === "preview" && (file.kind === "sound" ? <AudioPreview
-                key={`${previewScope(library.root, previewGeneration)}:${file.id}:${file.available}:${selectedPackage?.externalRoot}`} file={file}
+                key={previewKey} file={file}
                 onAnalysisComplete={() => { if (audioFilterCount > 0) setAudioResultsStale(true); }}
               /> : file.kind === "font" ? <FontPreview
-                key={`${previewScope(library.root, previewGeneration)}:${file.id}:${file.available}:${selectedPackage?.externalRoot}`} file={file}
+                key={previewKey} file={file}
               /> : <ImagePreview
-                key={`${previewScope(library.root, previewGeneration)}:${file.id}:${file.available}:${selectedPackage?.externalRoot}`} file={file}
+                key={previewKey} file={file}
               />)}
             </section>
             <section id="properties-panel" className="inspector-panel" role="tabpanel" aria-labelledby="properties-tab" hidden={inspectorTab !== "properties"} tabIndex={0}>
@@ -370,15 +389,15 @@ export default function Inspector({ library, query, selected, setSelected, file,
             </section>
           </div>
           <div className="export-area">
-            <button
+            {file.sourcePreview === "synced" ? downloadButton : <button
               className="button primary full"
               onClick={exportFile}
-              disabled={actionsDisabled || !file.available || ((requiresModelBundle(file) || selected.imageGroup != null) && modelSelection?.fileId !== file.id)}
+              disabled={actionsDisabled || !file.available || !!file.sourcePreview || ((requiresModelBundle(file) || selected.imageGroup != null) && modelSelection?.fileId !== file.id)}
             >
               <Icon name="download" />
               {file.format === "BLEND" ? "Blender-Original exportieren" : "In Projekt exportieren"}
-            </button>
-            <p>{selected.imageGroup ? "Kopiert die Originaldateien in einen neuen Ordner." : file.format === "BLEND" ? "Nur die .blend-Datei, ohne externe Texturen." : file.kind === "model" ? "Kopiert Modell und Ressourcen in einen neuen Ordner." : "Kopiert die Originaldatei unverändert."}</p>
+            </button>}
+            <p>{file.sourcePreview === "synced" ? "Für den Export aus S3 laden. Die Vorschau läuft lokal." : file.sourcePreview ? "Für den Export nach dem Upload aus S3 laden." : selected.imageGroup ? "Kopiert die Originaldateien in einen neuen Ordner." : file.format === "BLEND" ? "Nur die .blend-Datei, ohne externe Texturen." : file.kind === "model" ? "Kopiert Modell und Ressourcen in einen neuen Ordner." : "Kopiert die Originaldatei unverändert."}</p>
           </div>
         </>
       ) : (

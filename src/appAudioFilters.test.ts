@@ -198,6 +198,53 @@ class Harness {
 
 test.after(() => hooks.deregister());
 
+test("a synced search appears without reopening the local library", async () => {
+  const app = new Harness();
+  try {
+    await app.mount();
+    app.libraryInfo = { ...library };
+    app.savedSearches = [{ id: 8, name: "Windtreffer", queryJson: JSON.stringify({ text: "Wind Studio" }) }];
+    for (const handle of app.listeners["library-synced"] ?? []) handle({ payload: library.root });
+    await app.settle();
+    app.find(node => node.type === "button" && node.props.title === "Windtreffer").props.onClick();
+    await app.settle();
+    assert.equal(app.control("Assets durchsuchen").props.value, "Wind Studio");
+  } finally { app.dispose(); }
+});
+
+test("S3 indexing permits search edits and reminds users to keep the source until sync", async () => {
+  const app = new Harness();
+  const original = app.invoke;
+  let finish!: (value: any) => void;
+  const copy = new Promise<any>((resolve) => { finish = resolve; });
+  app.invoke = (command, args) => {
+    if (command === "select_import_source") return Promise.resolve({ path: "/owned/pack", isZip: false });
+    if (command === "import_folder") {
+      args.onProgress.onmessage({ stage: "indexing", completedEntries: 1, totalBytes: 512 });
+      return copy;
+    }
+    return original(command, args);
+  };
+  try {
+    await app.mount();
+    const picker = () => app.find((node) => node.type === "button" && /^(Paket|Ordner) importieren$/.test(app.text(node).trim()));
+    picker().props.onClick(); await app.settle();
+    assert.equal(picker().props.disabled, true);
+    assert.match(app.text(app.control("Paketimport")), /S3-Upload wird vorbereitet/);
+    assert.equal(app.button("Bibliothek öffnen").props.disabled, true);
+    await app.change("Assets durchsuchen", "wind");
+    await app.click("Suche speichern");
+    app.find((node) => node.type === "form" && node.props.className === "save-search").props.onSubmit({ preventDefault() {} });
+    await app.settle();
+    assert.equal(app.savedSearchCalls[0][0], "save_search");
+    finish({ name: "Forest", assetCount: 1 });
+    await app.settle(); await app.settle();
+    assert.equal(picker().props.disabled, false);
+    assert.match(app.text(app.find(node => node.props.className === "notice-message")), /Quellordner bis „Synchronisiert“/);
+    assert.equal(app.control("Assets durchsuchen").props.value, "wind");
+  } finally { app.dispose(); }
+});
+
 test("saved audio criteria select Sounds, reset paging, and reach the desktop query", async () => {
   const app = new Harness();
   try {

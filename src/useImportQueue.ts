@@ -16,28 +16,30 @@ type ZipEstimate = {
 };
 type ImportSource = { path: string; isZip: boolean };
 export type ImportProgress = {
-  stage: "preparing" | "copying" | "cataloging" | "completed" | "cancelled" | "failed";
+  stage: "preparing" | "indexing" | "copying" | "cataloging" | "completed" | "cancelled" | "failed";
   completedBytes: number;
   totalBytes: number;
   completedEntries: number;
   totalEntries: number;
   currentPath: string | null;
 };
-type ImportOwner = { root: string; generation: number; stopped: boolean; imported: number; skipped: number; cancellationError: string | null };
+type ImportOwner = { root: string; stopped: boolean; imported: number; queued: boolean; skipped: number; cancellationError: string | null };
+
+function sourceReminder(owner: ImportOwner) {
+  return owner.queued ? " Quellordner bis „Synchronisiert“ unverändert lassen. Der Upload läuft bei geöffneter Bibliothek." : "";
+}
 
 // Picked or dropped import sources run one after another with cancellable progress.
-export function useImportQueue({ library, actionsDisabled, mounted, operationRunning, operationGeneration, currentLibraryRoot, setBusy, setNotice, setLibrary, setRevision }: {
+export function useImportQueue({ library, actionsDisabled, mounted, currentLibraryRoot, setNotice, setLibrary, refreshCatalog }: {
   library: LibraryInfo | null;
   actionsDisabled: boolean;
   mounted: RefObject<boolean>;
-  operationRunning: RefObject<boolean>;
-  operationGeneration: RefObject<number>;
   currentLibraryRoot: RefObject<string | undefined>;
-  setBusy: Setter<string | null>;
   setNotice: Setter<Notice | null>;
   setLibrary: Setter<LibraryInfo | null>;
-  setRevision: Setter<number>;
+  refreshCatalog: () => void;
 }) {
+  const [importLabel, setImportLabel] = useState("");
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
   const [importActive, setImportActive] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -77,7 +79,7 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
   }
 
   function ownsImport(owner: ImportOwner) {
-    return mounted.current && importOwner.current === owner && operationGeneration.current === owner.generation
+    return mounted.current && importOwner.current === owner
       && currentLibraryRoot.current === owner.root;
   }
   function abandonImport(owner: ImportOwner) {
@@ -85,9 +87,9 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
     void invoke<boolean>("cancel_import").catch(() => {});
   }
   function beginImports(label: string, sources: () => Promise<ImportSource[]>) {
-    if (!library || actionsDisabled || operationRunning.current) return;
-    const owner: ImportOwner = { root: library.root, generation: ++operationGeneration.current, stopped: false, imported: 0, skipped: 0, cancellationError: null };
-    importOwner.current = owner; operationRunning.current = true; setBusy(label); setNotice(null); setImportActive(true); setCancelling(false);
+    if (!library || actionsDisabled || importOwner.current) return;
+    const owner: ImportOwner = { root: library.root, stopped: false, imported: 0, queued: false, skipped: 0, cancellationError: null };
+    importOwner.current = owner; setImportLabel(label); setNotice(null); setImportActive(true); setCancelling(false);
     void (async () => {
       try {
         const selected = await sources();
@@ -98,12 +100,12 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
           try { await importSource(owner, source); }
           catch (error: unknown) { throw new Error(`${source.path}: ${errorMessage(error)}`); }
         }
-        if (ownsImport(owner) && owner.stopped) setNotice({ tone: owner.cancellationError ? "error" : "success", message: `Import abgebrochen. ${owner.imported} importierte Pakete bleiben erhalten.${owner.cancellationError ? ` Abbruchbestätigung fehlgeschlagen: ${owner.cancellationError}` : ""}` });
-        else if (ownsImport(owner) && (selected.length > 1 || owner.skipped)) setNotice({ tone: "success", message: `${owner.imported} Pakete importiert${owner.skipped ? ` · ${owner.skipped} ganze Pakete übersprungen` : ""}.` });
+        if (ownsImport(owner) && owner.stopped) setNotice({ tone: owner.cancellationError ? "error" : "success", message: `Import abgebrochen. ${owner.imported} importierte Pakete bleiben erhalten.${owner.cancellationError ? ` Abbruchbestätigung fehlgeschlagen: ${owner.cancellationError}` : ""}${sourceReminder(owner)}` });
+        else if (ownsImport(owner) && (selected.length > 1 || owner.skipped)) setNotice({ tone: "success", message: `${owner.imported} Pakete importiert${owner.skipped ? ` · ${owner.skipped} ganze Pakete übersprungen` : ""}.${sourceReminder(owner)}` });
       } catch (error: unknown) {
-        if (ownsImport(owner)) setNotice({ tone: "error", message: `${errorMessage(error)}${owner.cancellationError ? ` Abbruchbestätigung fehlgeschlagen: ${owner.cancellationError}` : ""}${owner.imported ? ` ${owner.imported} vorherige Pakete bleiben importiert.` : ""} Verbleibende Quellen wurden nicht importiert.` });
+        if (ownsImport(owner)) setNotice({ tone: "error", message: `${errorMessage(error)}${owner.cancellationError ? ` Abbruchbestätigung fehlgeschlagen: ${owner.cancellationError}` : ""}${owner.imported ? ` ${owner.imported} vorherige Pakete bleiben importiert.` : ""} Verbleibende Quellen wurden nicht importiert.${sourceReminder(owner)}` });
       } finally {
-        if (ownsImport(owner)) { importOwner.current = null; operationRunning.current = false; setBusy(null); setImportActive(false); setImportProgress(null); setCancelling(false); }
+        if (ownsImport(owner)) { importOwner.current = null; setImportActive(false); setImportProgress(null); setCancelling(false); }
       }
     })();
   }
@@ -113,12 +115,12 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
     const archive = unity ? "Unity-Paket" : "ZIP-Paket";
     let skipped = "";
     if (source.isZip) {
-      setBusy(`${archive} wird geprüft …`);
+      setImportLabel(`${archive} wird geprüft …`);
       const estimate = await invoke<ZipEstimate>("estimate_zip", { source: source.path });
       if (!ownsImport(owner) || owner.stopped) return;
       if (!estimate.hasSpace) throw new Error(`Nicht genug Speicherplatz: ${bytes(estimate.requiredBytes)} mit Reserve benötigt, ${bytes(estimate.availableBytes)} verfügbar.`);
       if (unity) skipped = ` · Roh-Assets extrahiert, .meta-Dateien${estimate.skippedEntries ? ` und ${number.format(estimate.skippedEntries)} Skripte/Unity-YAML-Dateien` : ""} übersprungen`;
-      setBusy(`${archive} wartet auf die Speicherbestätigung …`);
+      setImportLabel(`${archive} wartet auf die Speicherbestätigung …`);
       const what = unity
         ? `Roh-Asset-Extraktion: ${number.format(estimate.entryCount)} Dateien werden mit ihrer Ordnerstruktur entpackt. .meta-Dateien${estimate.skippedEntries ? `, ${number.format(estimate.skippedEntries)} Skripte und Unity-YAML-Dateien (Prefabs, Materialien, Szenen …)` : ", Skripte und Unity-YAML"} werden übersprungen; nichts wird als Unity-Projekt nachgebaut.`
         : `${number.format(estimate.entryCount)} ZIP-Einträge werden vollständig entpackt.`;
@@ -129,9 +131,11 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
       if (!ownsImport(owner) || owner.stopped) return;
       if (!proceed) { owner.skipped++; return; }
     }
-    setBusy("Paket wird in die Bibliothek kopiert …");
+    setImportLabel("Paket wird vorbereitet …");
+    let direct = false;
     const onProgress = new Channel<ImportProgress>();
     onProgress.onmessage = (value) => {
+      if (value.stage === "indexing") direct = true;
       // A cancel that arrived before the native import registered its control is re-sent once progress starts.
       if (owner.stopped) void invoke<boolean>("cancel_import").catch(() => {});
       else if (ownsImport(owner)) setImportProgress(value);
@@ -140,11 +144,12 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
       const imported = await invoke<AssetPackage>(source.isZip ? "import_zip" : "import_folder", { source: source.path, onProgress });
       if (!ownsImport(owner)) return;
       owner.imported++;
+      owner.queued ||= direct;
       const info = await invoke<LibraryInfo>("get_library");
       if (!ownsImport(owner)) return;
       if (info.root !== owner.root) throw new Error("Die aktive Bibliothek wurde geändert.");
-      setLibrary(info); setRevision((value) => value + 1);
-      setNotice({ tone: "success", message: `${imported.name} importiert · ${number.format(imported.assetCount)} ${imported.assetCount === 1 ? "Asset" : "Assets"}${skipped}.` });
+      setLibrary(info); refreshCatalog();
+      setNotice({ tone: "success", message: `${imported.name} importiert · ${number.format(imported.assetCount)} ${imported.assetCount === 1 ? "Asset" : "Assets"}${skipped}.${sourceReminder(owner)}` });
     } catch (error: unknown) {
       if (owner.stopped) return;
       throw error;
@@ -154,7 +159,7 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
   }
 
   dropImport.current = (paths) => {
-    if (!library || actionsDisabled || operationRunning.current) {
+    if (!library || actionsDisabled || importOwner.current) {
       setNotice({ tone: "error", message: library ? "Bitte den laufenden Vorgang abwarten und danach erneut ablegen." : "Bitte zuerst eine Bibliothek öffnen oder anlegen." });
       return;
     }
@@ -180,5 +185,5 @@ export function useImportQueue({ library, actionsDisabled, mounted, operationRun
     setImportProgress(null); setImportActive(false); setCancelling(false);
   }
 
-  return { importProgress, importActive, cancelling, dropHover, importPackage, cancelImport, resetImport };
+  return { importLabel, importProgress, importActive, cancelling, dropHover, importPackage, cancelImport, resetImport };
 }

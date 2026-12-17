@@ -47,6 +47,8 @@ pub struct ModelResources {
     stamps: BTreeMap<String, SourceStamp>,
     #[serde(skip)]
     include_entry: bool,
+    #[serde(skip)]
+    pub(crate) upload_preview: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -142,7 +144,7 @@ impl Library {
         file_id: i64,
         image_members: Option<&[i64]>,
     ) -> Result<ModelResources> {
-        let entry = self.resolve_preview(file_id)?;
+        let (entry, upload_preview) = self.preview_location(file_id)?;
         let (format, prefix, external_root, source_identity): (String, String, Option<String>, Option<String>) = self.connection.query_row(
             "SELECT f.format, p.relative_path, s.root, s.identity FROM active_asset_files f JOIN assets a ON a.id = f.asset_id JOIN packages p ON p.id = a.package_id LEFT JOIN external_sources s ON s.package_id = p.id WHERE f.id = ?1",
             [file_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
@@ -172,6 +174,20 @@ impl Library {
         let package_root = match (&zip, external_root) {
             (Some(_), _) => self.root.join(".cache").join(&prefix),
             (None, Some(root)) => PathBuf::from(root),
+            (None, None) if upload_preview => {
+                let path: String = self
+                    .connection
+                    .query_row(
+                        "SELECT relative_path FROM active_asset_files WHERE id=?",
+                        [file_id],
+                        |r| r.get(0),
+                    )
+                    .map_err(|e| e.to_string())?;
+                let source = self
+                    .upload_source(&path)?
+                    .ok_or("Quellordner nicht mehr verfügbar. Vorschau erneut laden.")?;
+                dunce::simplified(&source.root).to_owned()
+            }
             (None, None) => self.root.join(&prefix),
         };
         let root_metadata = fs::symlink_metadata(&package_root)
@@ -212,6 +228,7 @@ impl Library {
             root_stamp: SourceStamp::read(&root_metadata)?,
             stamps: BTreeMap::new(),
             include_entry: image_members.is_none(),
+            upload_preview,
         };
         let mut candidates = BTreeSet::from([snapshot.entry_path.clone()]);
         if let Some(members) = image_members {
@@ -299,7 +316,33 @@ impl Library {
                     self.extract_zip_resources(location, |names| wanted(&texts, names))?;
                 }
             }
-            enumerate_resources(&snapshot.package_root, Path::new(""), &mut candidates)?;
+            if upload_preview {
+                // Only companions that were part of the original import are eligible.
+                let db = self
+                    .upload_previews
+                    .as_ref()
+                    .ok_or("Quellordner nicht verfügbar")?;
+                let mut stmt = db
+                    .prepare(
+                        "SELECT relative FROM pending WHERE package=?1
+                              UNION ALL SELECT relative FROM preview_sources WHERE package=?1",
+                    )
+                    .map_err(|e| e.to_string())?;
+                let files = stmt
+                    .query_map([&snapshot.package_prefix], |r| r.get::<_, String>(0))
+                    .map_err(|e| e.to_string())?;
+                for file in files {
+                    let file = file.map_err(|e| e.to_string())?;
+                    if is_resource(Path::new(&file)) {
+                        candidates.insert(file);
+                        if candidates.len() > MAX_RESOURCES {
+                            break;
+                        }
+                    }
+                }
+            } else {
+                enumerate_resources(&snapshot.package_root, Path::new(""), &mut candidates)?;
+            }
         }
         candidates.extend(snapshot.declared_paths.iter().cloned());
         if candidates.len() > MAX_RESOURCES {
@@ -517,6 +560,18 @@ impl Library {
         }
         let catalog_path = format!("{}/{}", snapshot.package_prefix, path_text(relative)?);
         let catalog: Option<(i64, bool)> = self.connection.query_row("SELECT f.id, EXISTS(SELECT 1 FROM active_asset_files active WHERE active.id = f.id) FROM asset_files f WHERE f.relative_path = ?1", [&catalog_path], |row| Ok((row.get(0)?, row.get(1)?))).optional().map_err(|error| format!("Modell-Ressourcen nicht lesbar: {error}"))?;
+        if snapshot.upload_preview {
+            if matches!(catalog, Some((_, false))) {
+                return Err("Modell-Ressource liegt im Papierkorb".into());
+            }
+            let source = self
+                .upload_source(&catalog_path)?
+                .ok_or("Ressource gehört nicht zur lokalen Vorschau")?;
+            if dunce::simplified(&source.root) != snapshot.package_root {
+                return Err("Ressource liegt außerhalb des Pakets".into());
+            }
+            return source.preview_path();
+        }
         if let Some((id, active)) = catalog {
             if !active {
                 return Err("Modell-Ressource liegt im Papierkorb".into());

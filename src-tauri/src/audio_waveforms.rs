@@ -62,6 +62,7 @@ impl Library {
         // A ZIP entry is stamped by its archive and CRC; extracting it just to stamp it would be wasted.
         let (zip, path) = match external {
             Some(zip) if is_zip(&zip.root_identity) => (Some(zip), PathBuf::new()),
+            None if self.upload_previews.is_some() => (None, self.resolve_preview(file_id)?),
             external => (None, self.locate(&relative, external)?),
         };
         let stamp = || -> Result<String> {

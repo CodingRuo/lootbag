@@ -2,13 +2,14 @@ import type { ImportProgress } from "./useImportQueue.ts";
 import { Icon, bytes, mac, number, type LibraryInfo, type Notice, type Setter } from "./ui.tsx";
 
 // Drop hint, top bar with the import action, and the notice/import progress banners.
-export default function Header({ library, actionsDisabled, busy, notice, setNotice, dropHover, importActive, importProgress, cancelling, cancelImport, importPackage }: {
+export default function Header({ library, actionsDisabled, busy, notice, setNotice, dropHover, importLabel, importActive, importProgress, cancelling, cancelImport, importPackage }: {
   library: LibraryInfo | null;
   actionsDisabled: boolean;
   busy: string | null;
   notice: Notice | null;
   setNotice: Setter<Notice | null>;
   dropHover: boolean;
+  importLabel: string;
   importActive: boolean;
   importProgress: ImportProgress | null;
   cancelling: boolean;
@@ -17,7 +18,7 @@ export default function Header({ library, actionsDisabled, busy, notice, setNoti
 }) {
   return (
     <>
-      {dropHover && <div className="native-drop-hint" role="status">{library && !actionsDisabled ? "Ordner, ZIP- oder Unity-Pakete hier zum Importieren ablegen" : library ? "Bitte den laufenden Vorgang abwarten" : "Bitte zuerst eine Bibliothek öffnen"}</div>}
+      {dropHover && <div className="native-drop-hint" role="status">{library && !actionsDisabled && !importActive ? "Ordner, ZIP- oder Unity-Pakete hier zum Importieren ablegen" : library ? "Bitte den laufenden Vorgang abwarten" : "Bitte zuerst eine Bibliothek öffnen"}</div>}
       <header className="topbar">
         <div className="brand">
           <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
@@ -45,7 +46,7 @@ export default function Header({ library, actionsDisabled, busy, notice, setNoti
               <button
                 className="button primary"
                 onClick={() => importPackage()}
-                disabled={actionsDisabled}
+                disabled={actionsDisabled || importActive}
                 title="Ordner, ZIP-Datei oder Unity-Paket importieren"
               >
                 <Icon name="plus" />
@@ -53,11 +54,11 @@ export default function Header({ library, actionsDisabled, busy, notice, setNoti
               </button>
             ) : (
               <>
-                <button className="button primary" onClick={() => importPackage(false)} disabled={actionsDisabled}>
+                <button className="button primary" onClick={() => importPackage(false)} disabled={actionsDisabled || importActive}>
                   <Icon name="plus" />
                   Ordner importieren
                 </button>
-                <button className="button primary" onClick={() => importPackage(true)} disabled={actionsDisabled}>
+                <button className="button primary" onClick={() => importPackage(true)} disabled={actionsDisabled || importActive}>
                   <Icon name="plus" />
                   ZIP/Unity importieren
                 </button>
@@ -100,7 +101,7 @@ export default function Header({ library, actionsDisabled, busy, notice, setNoti
       {importActive && !importProgress && (
         <section className="import-progress" aria-label="Paketprüfung" aria-live="polite">
           <div className="import-progress-summary">
-            <strong>{cancelling ? "Abbruch angefordert …" : busy}</strong>
+            <strong>{cancelling ? "Abbruch angefordert …" : importLabel}</strong>
             <button className="button outlined" onClick={() => void cancelImport()} disabled={cancelling}>{cancelling ? "Abbruch angefordert …" : "Import abbrechen"}</button>
           </div>
         </section>
@@ -108,13 +109,14 @@ export default function Header({ library, actionsDisabled, busy, notice, setNoti
       {importProgress && (
         <section className="import-progress" aria-label="Paketimport" aria-live="polite">
           <div className="import-progress-summary">
-            <strong>{importProgress.stage === "preparing" ? "Import wird vorbereitet …" : importProgress.stage === "cataloging" ? "Katalog wird gespeichert …" : "Paketdateien werden kopiert …"}</strong>
-            <span>{bytes(importProgress.completedBytes)} / {bytes(importProgress.totalBytes)} · {number.format(importProgress.completedEntries)} / {number.format(importProgress.totalEntries)} Einträge</span>
+            <strong>{importProgress.stage === "indexing" ? "S3-Upload wird vorbereitet …" : importProgress.stage === "preparing" ? "Import wird vorbereitet …" : importProgress.stage === "cataloging" ? "Katalog wird gespeichert …" : "Paketdateien werden kopiert …"}</strong>
+            {importProgress.stage === "indexing" ? <span>{number.format(importProgress.completedEntries)} Dateien · {bytes(importProgress.totalBytes)}</span>
+              : <span>{bytes(importProgress.completedBytes)} / {bytes(importProgress.totalBytes)} · {number.format(importProgress.completedEntries)} / {number.format(importProgress.totalEntries)} Einträge</span>}
             <button className="button outlined" onClick={() => void cancelImport()} disabled={cancelling || ["completed", "cancelled", "failed"].includes(importProgress.stage)}>
               {cancelling ? "Abbruch angefordert …" : "Import abbrechen"}
             </button>
           </div>
-          <progress max={importProgress.totalBytes || 1} value={importProgress.totalBytes ? Math.min(importProgress.completedBytes, importProgress.totalBytes) : undefined} aria-label="Kopierfortschritt" />
+          <progress max={importProgress.totalBytes || 1} value={importProgress.stage !== "indexing" && importProgress.totalBytes ? Math.min(importProgress.completedBytes, importProgress.totalBytes) : undefined} aria-label={importProgress.stage === "indexing" ? "Vorbereitung" : "Kopierfortschritt"} />
           {importProgress.currentPath && <p title={importProgress.currentPath}>{importProgress.currentPath}</p>}
         </section>
       )}

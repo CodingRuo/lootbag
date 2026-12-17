@@ -24,13 +24,21 @@ It has not been tested on real Windows hardware yet. Differences from macOS:
 Choose a library folder or let the app create its default `~/Lootbag Library`.
 Libraries created before the rename (`~/Game Asset Library`) open via
 `Bibliothek öffnen`. The app reopens the last library on the next launch while its
-folder and catalog still exist. Managed imports copy package contents into library storage,
+folder and catalog still exist. By default, managed imports copy package contents into library storage,
 preserving original folders and companion files. Referenced sources retain
 their files at the external location. The catalog stores names, tags, and
 provenance without renaming original files.
 
+Use **Speicher & Geräte** to connect [S3 storage or a self-hosted sync server](storage.md).
+With S3 enabled, a new folder import queues the files for direct upload. The
+importing device previews files from their original folder during and after
+the upload, even after a restart. Keep that folder unchanged until
+**Synchronisiert** appears. If you move or edit an original afterwards, you
+can load the synced version on demand. ZIP and Unity
+imports still use local space for extraction. Referenced sources stay local.
+
 Use `Paket importieren` to select a folder, a ZIP or a `.unitypackage` in the
-same native dialog. The whole package is copied through the importer; ZIP and
+same native dialog. The whole package is processed by the importer. ZIP and
 Unity imports first show an extraction-space estimate and confirmation.
 Native drops of folders, ZIP files or Unity packages use the same progress,
 cancellation and confirmation; up to 32 sources are processed sequentially. A failure

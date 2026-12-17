@@ -37,6 +37,7 @@ export type AssetFile = {
   sizeBytes: number;
   audio: AudioMetadata | null;
   available: boolean;
+  sourcePreview?: "pending" | "synced" | null;
   // null until the background inspection has classified this model file.
   modelTraits?: { hasMesh: boolean | null; hasAnimation: boolean | null } | null;
 };

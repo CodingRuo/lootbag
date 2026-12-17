@@ -6,11 +6,13 @@ A free, local asset library for game devs. Keep sounds, sprites, materials,
 3D models and animations from all your packs in one searchable place, preview
 them, and copy exactly what a game project needs into it, with credits.
 
-No account, no cloud, no subscription. Your files stay where they are.
+Lootbag works offline without an account or subscription. Each library stays
+local unless you connect your own storage.
 
 ## Features
 
 - **Import packs** from folders or ZIPs, or reference them in place (external folders, ZIPs and Unity packages are never copied or changed).
+- **[Connect your devices](docs/storage.md)** with an optional [self-hosted sync server](sync-server/README.md), a private S3 bucket or both. Upload in the background and keep selected packs offline.
 - **Preview everything**: sounds with waveform and loop check, images and spritesheets, GIF and Aseprite, materials on a sphere, GLB/glTF, FBX and OBJ models with their animations, Blender thumbnails.
 - **Find things fast**: prefix search (`barr nuk` finds `SM_Prop_Barrel_Nuke_01`), automatic tags from file and folder names, filters, saved searches.
 - **Spot duplicates** across packs and bundles.
@@ -21,7 +23,7 @@ The full behavior, limits and edge cases are in [docs/features.md](docs/features
 
 ## Download
 
-macOS 15.4 or later: get the signed and notarized app from
+On an Apple silicon Mac with macOS 15.4 or later, get the signed and notarized app from
 [Releases](https://github.com/CodingRuo/lootbag/releases). Windows builds
 compile but have not been tested on real hardware yet (see [Windows](docs/features.md#windows)).
 

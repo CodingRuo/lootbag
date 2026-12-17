@@ -132,7 +132,7 @@ impl Library {
             }
             BulkAction::Trash => {
                 for id in &ids {
-                    transaction.execute("INSERT INTO trash(file_id) SELECT id FROM active_asset_files WHERE asset_id = ?1", [id])
+                    transaction.execute("INSERT INTO trash(id, file_id) SELECT (SELECT id FROM temp.lootbag_id WHERE f.id IS NOT NULL), f.id FROM active_asset_files f WHERE asset_id = ?1", [id])
                         .map_err(|error| format!("Asset nicht in den Papierkorb verschoben: {error}"))?;
                 }
             }

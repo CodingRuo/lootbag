@@ -301,7 +301,7 @@ impl Library {
         }
         self.connection
             .query_row(
-                "INSERT INTO saved_searches(name, query_json) VALUES (?1, ?2)
+                "INSERT INTO saved_searches(id, name, query_json) VALUES ((SELECT id FROM temp.lootbag_id), ?1, ?2)
                 ON CONFLICT(name) DO UPDATE SET query_json = excluded.query_json RETURNING id, name, query_json",
                 params![name, query_json],
                 |row| Ok(SavedSearch { id: row.get(0)?, name: row.get(1)?, query_json: row.get(2)? }),

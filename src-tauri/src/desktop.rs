@@ -1,3 +1,4 @@
+use crate::library::transfers::{Configuration, Manager as Transfers, Status as TransferStatus};
 use crate::library::{
     lock_instance, retire_drag_cache, AssetPackage, AudioCriteria, AudioMetadata, AudioStatus,
     AudioWaveform, BulkAction, BulkResult, BulkSelection, CatalogFilters, CatalogPage,
@@ -19,8 +20,12 @@ use tauri::{AppHandle, Emitter, Manager};
 
 #[derive(Default)]
 struct Session {
+    transfers: Transfers,
     root: Mutex<Option<PathBuf>>,
     import_gate: Mutex<()>,
+    // Opening a library cleans its staging area. Only activation and another import
+    // must wait for the copy. Normal callers can keep using the catalog.
+    staging_gate: Mutex<()>,
     import_control: Mutex<Option<Arc<ImportControl>>>,
     model_preview: Mutex<PreviewState>,
     audio_waveform: Mutex<Option<(String, Arc<AtomicBool>)>>,
@@ -498,6 +503,40 @@ fn active_root(app: &AppHandle) -> Result<PathBuf> {
         .ok_or_else(|| "Bitte zuerst eine Bibliothek öffnen".into())
 }
 
+// Keep source lookups out of exports, drag operations and background scans.
+fn with_preview_sources(app: &AppHandle, mut library: Library) -> Result<Library> {
+    if let Some(job) = app
+        .state::<Session>()
+        .transfers
+        .cloud_import(library.root())
+    {
+        job.enable_previews(&mut library)?;
+    }
+    Ok(library)
+}
+
+fn allow_preview_file(app: &AppHandle, path: &Path) -> Result<()> {
+    let scope = app.asset_protocol_scope();
+    if !scope.is_allowed(path) {
+        scope
+            .allow_file(path)
+            .map_err(|_| "Vorschaudatei kann nicht freigegeben werden")?;
+    }
+    Ok(())
+}
+
+fn allow_upload_resources(app: &AppHandle, root: &Path, snapshot: &ModelResources) -> Result<()> {
+    if snapshot.upload_preview {
+        if active_root(app)? != root {
+            return Err("Bibliothek gewechselt".into());
+        }
+        for resource in &snapshot.resources {
+            allow_preview_file(app, Path::new(&resource.path))?;
+        }
+    }
+    Ok(())
+}
+
 /// Serializes catalog and file writes. A panic in an earlier holder must not block the app.
 fn file_gate(gate: &Mutex<()>) -> Result<MutexGuard<'_, ()>> {
     match gate.try_lock() {
@@ -600,6 +639,16 @@ fn activate(app: &AppHandle, library: &Library) -> Result<LibraryInfo> {
         let _ = allow_root(app, &source);
     }
     app.state::<Session>().set_root(library.root().to_owned())?;
+    app.state::<Session>().transfers.detach();
+    let handle = app.clone();
+    let root = library.root().to_owned();
+    std::thread::spawn(move || {
+        if let Err(message) = start_storage(&handle, &root, None) {
+            if active_root(&handle).as_deref() == Ok(root.as_path()) {
+                handle.state::<Session>().transfers.failed(message);
+            }
+        }
+    });
     crate::library::forget_verified_zip_cache();
     // Staged copies a recipient may still read survive the switch; only launch clears them.
     #[cfg(target_os = "macos")]
@@ -631,6 +680,99 @@ async fn background<T: Send + 'static>(
         .map_err(|error| format!("Dateivorgang konnte nicht abgeschlossen werden: {error}"))?
 }
 
+fn start_storage(app: &AppHandle, root: &Path, config: Option<Configuration>) -> Result<()> {
+    let dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|_| "Konfigurationsordner fehlt")?;
+    let handle = app.clone();
+    let library = root.to_owned();
+    app.state::<Session>().transfers.start(
+        root,
+        &dir,
+        config,
+        || active_root(app).as_deref() == Ok(root),
+        move || {
+            if active_root(&handle).as_deref() == Ok(library.as_path()) {
+                start_backfill(&handle, library.clone());
+                let _ = handle.emit("library-synced", &library);
+            }
+        },
+    )
+}
+
+fn storage_root(app: &AppHandle, root: &str) -> Result<PathBuf> {
+    let active = active_root(app)?;
+    if active != Path::new(root) {
+        return Err("Bibliothek gewechselt".into());
+    }
+    Ok(active)
+}
+
+#[tauri::command]
+fn storage_status(app: AppHandle, root: String) -> Result<TransferStatus> {
+    Ok(app
+        .state::<Session>()
+        .transfers
+        .status(&storage_root(&app, &root)?))
+}
+
+#[tauri::command]
+async fn configure_storage(app: AppHandle, root: String, config: Configuration) -> Result<()> {
+    let root = storage_root(&app, &root)?;
+    background(move || start_storage(&app, &root, Some(config))).await
+}
+
+#[tauri::command]
+async fn control_transfer(
+    app: AppHandle,
+    root: String,
+    paused: Option<bool>,
+    conflict: Option<String>,
+    local: Option<bool>,
+) -> Result<()> {
+    let root = storage_root(&app, &root)?;
+    background(move || {
+        let session = app.state::<Session>();
+        if let (Some(id), Some(keep)) = (conflict, local) {
+            return session.transfers.resolve(&root, &id, keep);
+        }
+        if let Some(value) = paused {
+            session.transfers.pause(&root, value)?;
+        } else {
+            session.transfers.wake(&root);
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn download_asset(
+    app: AppHandle,
+    root: String,
+    package_id: i64,
+    file_id: Option<i64>,
+    pin: bool,
+    companions: Option<bool>,
+) -> Result<()> {
+    let root = storage_root(&app, &root)?;
+    background(move || {
+        app.state::<Session>().transfers.fetch(
+            &root,
+            package_id,
+            file_id,
+            pin,
+            companions.unwrap_or(false),
+        )?;
+        if active_root(&app)? == root {
+            start_backfill(&app, root);
+        }
+        Ok(())
+    })
+    .await
+}
+
 #[tauri::command]
 async fn create_library(app: AppHandle, root: Option<String>) -> Result<LibraryInfo> {
     let chosen = root.map(PathBuf::from);
@@ -642,6 +784,7 @@ async fn create_library(app: AppHandle, root: Option<String>) -> Result<LibraryI
         .home_dir()
         .map_err(|error| format!("Standardordner nicht verfügbar: {error}"))?;
     background(move || {
+        let _staging = file_gate(&app.state::<Session>().inner().staging_gate)?;
         let _gate = file_gate(&app.state::<Session>().inner().import_gate)?;
         let library = match chosen {
             Some(root) => Library::create(&root)?,
@@ -657,6 +800,7 @@ async fn open_library(app: AppHandle, root: String) -> Result<LibraryInfo> {
     let root = PathBuf::from(root);
     selected_path(&app, &root)?;
     background(move || {
+        let _staging = file_gate(&app.state::<Session>().inner().staging_gate)?;
         let _gate = file_gate(&app.state::<Session>().inner().import_gate)?;
         activate(&app, &Library::open(&root)?)
     })
@@ -824,8 +968,11 @@ async fn managed_import(
     selected_path(&app, &source)?;
     let root = active_root(&app)?;
     background(move || {
-        let _gate = catalog_write(&app, &root)?;
         let state = app.state::<Session>();
+        let _staging = file_gate(&state.staging_gate)?;
+        if active_root(&app)? != root {
+            return Err("Die aktive Bibliothek wurde geändert".into());
+        }
         let control = Arc::new(ImportControl::default());
         *state
             .import_control
@@ -847,6 +994,8 @@ async fn managed_import(
         let result = Library::writable(&root).and_then(|mut library| {
             if is_zip {
                 library.import_zip_with_progress(&source, &control, progress)
+            } else if let Some(job) = state.transfers.cloud_import(&root) {
+                job.import_folder(&mut library, &source, &control, progress)
             } else {
                 library.import_folder_with_progress(&source, &control, progress)
             }
@@ -856,6 +1005,7 @@ async fn managed_import(
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = None;
         if result.is_ok() {
+            state.transfers.wake(&root);
             start_backfill(&app, root.clone());
         }
         result
@@ -999,7 +1149,11 @@ async fn query_catalog(
     audio_criteria: Option<AudioCriteria>,
 ) -> Result<CatalogPage> {
     let root = active_root(&app)?;
-    background(move || Library::writable(&root)?.query_with_audio(query, audio_criteria)).await
+    background(move || {
+        with_preview_sources(&app, Library::writable(&root)?)?
+            .query_with_audio(query, audio_criteria)
+    })
+    .await
 }
 
 /// Runs a duplicate check that returns (hashes dropped, result) and, when it dropped any, a hashing
@@ -1267,7 +1421,14 @@ async fn assign_variant(app: AppHandle, file_id: i64, target_asset_id: i64) -> R
 async fn resolve_preview(app: AppHandle, file_id: i64) -> Result<String> {
     let root = active_root(&app)?;
     background(move || {
-        let file = Library::writable(&root)?.resolve_preview(file_id)?;
+        let (file, uploading) =
+            with_preview_sources(&app, Library::writable(&root)?)?.preview_location(file_id)?;
+        if active_root(&app)? != root {
+            return Err("Bibliothek gewechselt".into());
+        }
+        if uploading {
+            allow_preview_file(&app, &file)?;
+        }
         Ok(file.to_string_lossy().into_owned())
     })
     .await
@@ -1404,7 +1565,8 @@ async fn drag_assets(
 async fn model_resources(app: AppHandle, file_id: i64) -> Result<ModelResources> {
     let (root, request) = app.state::<Session>().begin_preview()?;
     background(move || {
-        let snapshot = Library::writable(&root)?.model_resources(file_id)?;
+        let snapshot =
+            with_preview_sources(&app, Library::writable(&root)?)?.model_resources(file_id)?;
         pin_resources(&app, &root, request, &snapshot)?;
         Ok(snapshot)
     })
@@ -1414,14 +1576,21 @@ async fn model_resources(app: AppHandle, file_id: i64) -> Result<ModelResources>
 #[tauri::command]
 async fn model_thumbnail_resources(app: AppHandle, file_id: i64) -> Result<ModelResources> {
     let root = active_root(&app)?;
-    background(move || Library::open_read_only(&root)?.model_resources(file_id)).await
+    background(move || {
+        let snapshot = with_preview_sources(&app, Library::open_read_only(&root)?)?
+            .model_resources(file_id)?;
+        allow_upload_resources(&app, &root, &snapshot)?;
+        Ok(snapshot)
+    })
+    .await
 }
 
 #[tauri::command]
 async fn image_group(app: AppHandle, file_id: i64, workflow: ImageWorkflow) -> Result<ImageGroup> {
     let (root, request) = app.state::<Session>().begin_preview()?;
     background(move || {
-        let group = Library::writable(&root)?.image_group(file_id, workflow)?;
+        let group = with_preview_sources(&app, Library::writable(&root)?)?
+            .image_group(file_id, workflow)?;
         pin_resources(&app, &root, request, &group.resources)?;
         Ok(group)
     })
@@ -1432,7 +1601,8 @@ async fn image_group(app: AppHandle, file_id: i64, workflow: ImageWorkflow) -> R
 async fn sheet_resources(app: AppHandle, file_id: i64) -> Result<ModelResources> {
     let (root, request) = app.state::<Session>().begin_preview()?;
     background(move || {
-        let snapshot = Library::writable(&root)?.sheet_resources(file_id)?;
+        let snapshot =
+            with_preview_sources(&app, Library::writable(&root)?)?.sheet_resources(file_id)?;
         pin_resources(&app, &root, request, &snapshot)?;
         Ok(snapshot)
     })
@@ -1529,6 +1699,7 @@ fn pin_resources(
     request: u64,
     snapshot: &ModelResources,
 ) -> Result<()> {
+    allow_upload_resources(app, root, snapshot)?;
     app.state::<Session>().pin_preview(root, request, snapshot)
 }
 
@@ -1622,7 +1793,7 @@ async fn analyze_audio(app: AppHandle, file_id: i64) -> Result<AudioMetadata> {
     background(move || {
         // No file gate: the store revalidates the source inside its own SQLite write transaction.
         let state = app.state::<Session>();
-        let library = Library::writable(&root)?;
+        let library = with_preview_sources(&app, Library::writable(&root)?)?;
         // Short wait: the root lock below is held while SQLite waits for the writer.
         library.audio_analysis_busy_timeout()?;
         let flag = AtomicBool::new(false);
@@ -1649,7 +1820,8 @@ async fn audio_tags(app: AppHandle, file_id: i64, request_id: String) -> Result<
                 .audio_tags_gate
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner);
-            Library::open_read_only(&root)?.embedded_audio_tags(file_id, &cancelled)
+            with_preview_sources(&app, Library::open_read_only(&root)?)?
+                .embedded_audio_tags(file_id, &cancelled)
         })();
         state.finish_audio_tags(&root, &request_id, &cancelled)?;
         result
@@ -1693,6 +1865,7 @@ async fn audio_waveform(app: AppHandle, file_id: i64, request_id: String) -> Res
             return Err("Wellenform-Analyse abgebrochen".into());
         }
         let result = Library::open_read_only(&root)
+            .and_then(|library| with_preview_sources(&app, library))
             .and_then(|library| library.audio_waveform(file_id, &cancelled));
         let root_matches = active_root(&app).is_ok_and(|current| current == root);
         let mut current = state
@@ -1713,7 +1886,10 @@ async fn audio_waveform(app: AppHandle, file_id: i64, request_id: String) -> Res
 #[tauri::command]
 async fn card_waveform(app: AppHandle, file_id: i64) -> Result<Vec<u8>> {
     let (root, cancelled) = app.state::<Session>().card_waveform_job()?;
-    background(move || Library::writable(&root)?.card_waveform(file_id, &cancelled)).await
+    background(move || {
+        with_preview_sources(&app, Library::writable(&root)?)?.card_waveform(file_id, &cancelled)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1809,6 +1985,10 @@ pub fn run() {
             create_library,
             open_library,
             get_library,
+            storage_status,
+            configure_storage,
+            control_transfer,
+            download_asset,
             select_import_source,
             dropped_import_sources,
             import_folder,

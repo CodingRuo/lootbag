@@ -1,3 +1,5 @@
+#[path = "transfers.rs"]
+pub(crate) mod transfers;
 use rusqlite::{params, Connection, OpenFlags};
 #[path = "assets.rs"]
 mod assets;
@@ -119,6 +121,15 @@ pub struct AssetFile {
     /// Model files only; `None` until the background inspection has seen the file.
     pub model_traits: Option<ModelTraits>,
     pub available: bool,
+    /// Only previews can use the importing device's verified original.
+    pub source_preview: Option<SourcePreview>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SourcePreview {
+    Pending,
+    Synced,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -235,6 +246,7 @@ pub struct EmptiedTrash {
 pub struct Library {
     root: PathBuf,
     connection: Connection,
+    upload_previews: Option<Connection>,
 }
 
 // File provenance is derived from the immutable package-relative path, even after regrouping.
@@ -346,7 +358,22 @@ impl Library {
         connection
             .pragma_update(None, "foreign_keys", true)
             .map_err(|e| format!("Katalog nicht verfügbar: {e}"))?;
-        Ok(Self { root, connection })
+        if flags.contains(OpenFlags::SQLITE_OPEN_READ_WRITE) {
+            // Independent devices must not allocate the same next integer while offline.
+            // Random positive IDs fit exactly in JavaScript. NULL preserves SQLite's
+            // sequential ids for ordinary local libraries.
+            let ids = if root.join(transfers::MARKER).is_file() {
+                "CREATE TEMP VIEW lootbag_id AS SELECT 1+(random() & 4503599627370495) AS id"
+            } else {
+                "CREATE TEMP VIEW lootbag_id AS SELECT NULL AS id"
+            };
+            connection.execute_batch(ids).map_err(|e| e.to_string())?;
+        }
+        Ok(Self {
+            root,
+            connection,
+            upload_previews: None,
+        })
     }
 
     pub fn open_read_only(root: &Path) -> Result<Self> {
@@ -367,7 +394,9 @@ impl Library {
 
     /// Activates a library: schema, one-time repairs and crash leftovers. Not for per-command use.
     pub fn open(root: &Path) -> Result<Self> {
-        let Self { root, connection } = Self::writable(root)?;
+        let Self {
+            root, connection, ..
+        } = Self::writable(root)?;
         connection.execute_batch("CREATE TABLE IF NOT EXISTS external_sources (package_id INTEGER PRIMARY KEY REFERENCES packages(id), root TEXT NOT NULL, identity TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS external_files (file_id INTEGER PRIMARY KEY REFERENCES asset_files(id), identity TEXT NOT NULL, modified TEXT NOT NULL);").map_err(|e| format!("Externe Quellen können nicht geöffnet werden: {e}"))?;
         connection.execute_batch("CREATE TABLE IF NOT EXISTS asset_tags (asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE, tag TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY(asset_id, tag));
@@ -421,7 +450,11 @@ impl Library {
         connection
             .execute_batch(watch::SCHEMA)
             .map_err(|e| format!("Beobachtete Ordner können nicht geöffnet werden: {e}"))?;
-        let mut library = Self { root, connection };
+        let mut library = Self {
+            root,
+            connection,
+            upload_previews: None,
+        };
         library.remove_import_leftovers();
         library.trim_zip_cache();
         let version: i64 = library
@@ -629,6 +662,7 @@ impl Library {
         relative_path: String,
         files: Vec<ImportedFile>,
         run: &mut ImportRun<'_>,
+        local_copy: bool,
     ) -> Result<AssetPackage> {
         let transaction = self
             .connection
@@ -636,7 +670,7 @@ impl Library {
             .map_err(|e| format!("Katalog kann nicht aktualisiert werden: {e}"))?;
         transaction
             .execute(
-                "INSERT INTO packages(name, relative_path, source_path) VALUES (?1, ?2, ?3)",
+                "INSERT INTO packages(id, name, relative_path, source_path) VALUES ((SELECT id FROM temp.lootbag_id), ?1, ?2, ?3)",
                 params![name, relative_path, source_path],
             )
             .map_err(|e| format!("Paket kann nicht katalogisiert werden: {e}"))?;
@@ -645,11 +679,13 @@ impl Library {
         for file in &files {
             run.cataloging(&file.relative)?;
             let file_id = insert_variant(&transaction, id, &relative_path, file, &mut groups)?;
-            rescan::save_scan_stamp(
-                &transaction,
-                file_id,
-                &self.root.join(&relative_path).join(&file.relative),
-            )?;
+            if local_copy {
+                rescan::save_scan_stamp(
+                    &transaction,
+                    file_id,
+                    &self.root.join(&relative_path).join(&file.relative),
+                )?;
+            }
         }
         run.check()?;
         transaction
@@ -711,7 +747,7 @@ impl Library {
             .map_err(|e| format!("Katalog kann nicht aktualisiert werden: {e}"))?;
         transaction
             .execute(
-                "INSERT INTO packages(name, relative_path, source_path) VALUES (?1, ?2, ?3)",
+                "INSERT INTO packages(id, name, relative_path, source_path) VALUES ((SELECT id FROM temp.lootbag_id), ?1, ?2, ?3)",
                 params![name, relative_path, source_path],
             )
             .map_err(|e| format!("Quelle kann nicht katalogisiert werden: {e}"))?;
@@ -941,7 +977,7 @@ impl Library {
         let name = trimmed;
         self.connection
             .execute(
-                "INSERT INTO folders(name, parent_id) VALUES (?1, ?2)",
+                "INSERT INTO folders(id, name, parent_id) VALUES ((SELECT id FROM temp.lootbag_id), ?1, ?2)",
                 params![name, parent_id],
             )
             .map_err(|e| format!("Projektordner kann nicht angelegt werden: {e}"))?;
@@ -1032,7 +1068,7 @@ impl Library {
         let inserted = self
             .connection
             .execute(
-                "INSERT INTO trash(package_id) SELECT id FROM active_packages WHERE id = ?1",
+                "INSERT INTO trash(id, package_id) SELECT (SELECT id FROM temp.lootbag_id), id FROM active_packages WHERE id = ?1",
                 [package_id],
             )
             .map_err(|e| format!("Paket kann nicht in den Papierkorb verschoben werden: {e}"))?;
@@ -1046,7 +1082,7 @@ impl Library {
         let inserted = self
             .connection
             .execute(
-                "INSERT INTO trash(file_id) SELECT id FROM active_asset_files WHERE id = ?1",
+                "INSERT INTO trash(id, file_id) SELECT (SELECT id FROM temp.lootbag_id), id FROM active_asset_files WHERE id = ?1",
                 [file_id],
             )
             .map_err(|e| format!("Datei kann nicht in den Papierkorb verschoben werden: {e}"))?;
@@ -1261,7 +1297,7 @@ impl Library {
         }
         transaction
             .execute(
-                "INSERT INTO assets(package_id, name, original_folder) VALUES (?1, ?2, ?3)",
+                "INSERT INTO assets(id, package_id, name, original_folder) VALUES ((SELECT id FROM temp.lootbag_id), ?1, ?2, ?3)",
                 params![package_id, name, folder],
             )
             .map_err(|e| format!("Asset kann nicht angelegt werden: {e}"))?;
@@ -1672,6 +1708,8 @@ impl Library {
                 let format: String = row.get(4)?;
                 let relative_path: String = row.get(3)?;
                 let external = location_row(row, 7)?;
+                let (available, source_preview) =
+                    self.preview_availability(&relative_path, external);
                 let audio = match row.get::<_, Option<i64>>(13)? {
                     Some(_) => Some(audio_row(row, 14)?),
                     None => None,
@@ -1681,7 +1719,8 @@ impl Library {
                     AssetFile {
                         id: row.get(1)?,
                         original_filename: row.get(2)?,
-                        available: self.available(&relative_path, external),
+                        available,
+                        source_preview,
                         relative_path,
                         kind: AssetKind::for_format(&format)
                             .ok_or(rusqlite::Error::InvalidQuery)?,
@@ -1709,6 +1748,10 @@ impl Library {
     }
 
     pub fn resolve_preview(&self, file_id: i64) -> Result<PathBuf> {
+        self.preview_location(file_id).map(|(path, _)| path)
+    }
+
+    pub(crate) fn preview_location(&self, file_id: i64) -> Result<(PathBuf, bool)> {
         let (relative, external): (String, Option<ReferencedLocation>) = self
             .connection
             .query_row(
@@ -1717,19 +1760,53 @@ impl Library {
                 |row| Ok((row.get(0)?, location_row(row, 1)?)),
             )
             .map_err(|e| format!("Asset-Datei nicht im Katalog: {e}"))?;
-        self.locate(&relative, external)
+        self.preview_file(&relative, external)
+            .map(|(path, source)| (path, source.is_some()))
     }
 
-    /// Like `locate().is_ok()`, but a ZIP entry is only checked against its archive, not extracted.
-    fn available(&self, relative: &str, external: Option<ReferencedLocation>) -> bool {
-        match external {
-            Some(zip) if zip_sources::is_zip(&zip.root_identity) => {
-                zip_sources::archive_identity(Path::new(&zip.root))
-                    .ok()
-                    .as_ref()
-                    == Some(&zip.root_identity)
+    fn preview_file(
+        &self,
+        relative: &str,
+        external: Option<ReferencedLocation>,
+    ) -> Result<(PathBuf, Option<SourcePreview>)> {
+        // A managed copy also supports export and drag. Prefer it once downloaded.
+        let managed = external.is_none();
+        match self.locate(relative, external) {
+            Ok(path) => Ok((path, None)),
+            Err(error) if managed => {
+                let Some(source) = self.upload_source(relative)? else {
+                    return Err(error);
+                };
+                let stage = if source.synced {
+                    SourcePreview::Synced
+                } else {
+                    SourcePreview::Pending
+                };
+                Ok((source.preview_path()?, Some(stage)))
             }
-            external => self.locate(relative, external).is_ok(),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Check a ZIP entry against its archive without extracting it.
+    fn preview_availability(
+        &self,
+        relative: &str,
+        external: Option<ReferencedLocation>,
+    ) -> (bool, Option<SourcePreview>) {
+        if let Some(zip) = external
+            .as_ref()
+            .filter(|s| zip_sources::is_zip(&s.root_identity))
+        {
+            let available = zip_sources::archive_identity(Path::new(&zip.root))
+                .ok()
+                .as_ref()
+                == Some(&zip.root_identity);
+            return (available, None);
+        }
+        match self.preview_file(relative, external) {
+            Ok((_, source)) => (true, source),
+            Err(_) => (false, None),
         }
     }
 
@@ -2167,7 +2244,7 @@ fn insert_variant(
         std::collections::hash_map::Entry::Vacant(entry) => {
             transaction
                 .execute(
-                    "INSERT INTO assets(package_id, name, original_folder) VALUES (?1, ?2, ?3)",
+                    "INSERT INTO assets(id, package_id, name, original_folder) VALUES ((SELECT id FROM temp.lootbag_id), ?1, ?2, ?3)",
                     params![package_id, name, folder],
                 )
                 .map_err(|e| format!("Asset kann nicht katalogisiert werden: {e}"))?;
@@ -2175,7 +2252,7 @@ fn insert_variant(
         }
     };
     let path = format!("{prefix}/{}", path_text(&file.relative)?);
-    transaction.execute("INSERT INTO asset_files(asset_id, original_filename, relative_path, format, size_bytes) VALUES (?1, ?2, ?3, ?4, ?5)", params![asset_id, filename, path, file.format, file.size])
+    transaction.execute("INSERT INTO asset_files(id, asset_id, original_filename, relative_path, format, size_bytes) VALUES ((SELECT id FROM temp.lootbag_id), ?1, ?2, ?3, ?4, ?5)", params![asset_id, filename, path, file.format, file.size])
         .map_err(|e| format!("Asset-Datei kann nicht katalogisiert werden: {e}"))?;
     Ok(transaction.last_insert_rowid())
 }

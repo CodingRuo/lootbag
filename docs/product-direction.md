@@ -36,9 +36,9 @@ building semantic search or an embedded AI system. A profile records the
 game's setting, genre, style, mood, engine and camera where useful. A selection
 records the asset ID, chosen variant and intended role. Persist selections
 independently of their display paths and preserve provenance.
-Define content hashes and source identity for detecting moved or updated
-files before promising automatic relocation or cross-computer sync. The
-current external-source checks and manual relinking remain the baseline.
+[Optional device sync](storage.md) uses content hashes for managed files.
+External sources stay on each device and still require manual relinking
+when moved.
 
 Prepare the selection for a chosen destination with a manifest of assets,
 variants and required companion files. Report unavailable files and unresolved

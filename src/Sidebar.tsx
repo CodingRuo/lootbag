@@ -6,7 +6,7 @@ import { errorMessage } from "./errorMessage.ts";
 import { CATALOG_TYPES, Icon, archiveName, number, type ArchiveKind, type AssetPackage, type CatalogType, type LibraryInfo, type Notice, type Setter } from "./ui.tsx";
 
 // Library heading, asset type, package and project folder filters, trash, library actions and storage location.
-export default function Sidebar({ savedSearches, searchJson, applySavedSearch, deleteSavedSearch, library, traitsPending, catalogType, chooseType, packageId, folderId, projectFolders, actionsDisabled, filterPackage, filterFolder, trashItem, editPackageInfo, rescanPackage, watchPackage, refreshSources, setNotice, setShowFolderDialog, setShowTrash, trashGeneration, openLibrary, referenceFolder }: {
+export default function Sidebar({ storage, importing, savedSearches, searchJson, applySavedSearch, deleteSavedSearch, library, traitsPending, catalogType, chooseType, packageId, folderId, projectFolders, actionsDisabled, filterPackage, filterFolder, trashItem, editPackageInfo, rescanPackage, watchPackage, refreshSources, setNotice, setShowFolderDialog, setShowTrash, trashGeneration, openLibrary, referenceFolder }: {
   savedSearches: SavedSearch[];
   searchJson: string;
   applySavedSearch: (saved: SavedSearch) => void;
@@ -15,9 +15,11 @@ export default function Sidebar({ savedSearches, searchJson, applySavedSearch, d
   traitsPending: boolean;
   chooseType: (value: CatalogType) => void;
   library: LibraryInfo;
+  storage: string;
   packageId: number | null;
   folderId: number | null;
   projectFolders: ProjectFolder[];
+  importing: boolean;
   actionsDisabled: boolean;
   filterPackage: (id: number | null) => void;
   filterFolder: (id: number) => void;
@@ -41,7 +43,7 @@ export default function Sidebar({ savedSearches, searchJson, applySavedSearch, d
         <h2 title={library.name}>{library.name}</h2>
         <span className="local-badge">
           <span />
-          Lokal verfügbar
+          {storage || "Lokal verfügbar"}
         </span>
       </div>
       <div className="sidebar-navigation">
@@ -143,7 +145,7 @@ export default function Sidebar({ savedSearches, searchJson, applySavedSearch, d
             <strong>Speicherort</strong>
             <p title={library.root}>{library.name}</p>
             <div className="storage-actions">
-              <button className="text-button" onClick={openLibrary} disabled={actionsDisabled}>Bibliothek öffnen</button>
+              <button className="text-button" onClick={openLibrary} disabled={actionsDisabled || importing}>Bibliothek öffnen</button>
               <button className="text-button" onClick={() => referenceFolder()} disabled={actionsDisabled}>Externen Ordner einbinden</button>
               <button className="text-button" onClick={() => referenceFolder("zip")} disabled={actionsDisabled}
                 title="Nutzt das Archiv an Ort und Stelle; Dateien werden erst bei Vorschau oder Export entpackt">ZIP einbinden</button>

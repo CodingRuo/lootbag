@@ -34,7 +34,7 @@ playback, project export with manifest.
 
 ## Do not build
 
-Cloud sync, accounts, team locking, store/purchase integrations, AI generation, heavy AI tagging,
+Vendor-hosted cloud sync, accounts, team locking, store/purchase integrations, AI generation, heavy AI tagging,
 editing tools (atlas/audio editors), engine plugins as a dependency, version control.
 
 ## Name

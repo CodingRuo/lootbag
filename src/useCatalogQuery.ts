@@ -152,6 +152,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
     };
   }, [library?.root, packageId, revision]);
 
+  // A device sync replaces the library info while keeping the same root.
   useEffect(() => {
     if (!library) return;
     let active = true;
@@ -159,7 +160,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
       .then((result) => { if (active) setSavedSearches(result); })
       .catch((error: unknown) => { if (active) setNotice({ tone: "error", message: errorMessage(error) }); });
     return () => { active = false; };
-  }, [library?.root]);
+  }, [library]);
 
   async function saveSearch(name: string) {
     const saved = await invoke<SavedSearch>("save_search", { name, queryJson: searchJson });
