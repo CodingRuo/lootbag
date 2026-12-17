@@ -1937,6 +1937,9 @@ async fn export_asset(
         .await
 }
 
+#[path = "updates.rs"]
+mod updates;
+
 pub fn run() {
     tauri::Builder::default()
         // First: a second launch focuses this window and exits before any setup or cache cleanup.
@@ -1951,6 +1954,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(Session::default())
         .setup(|app| {
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            app.handle()
+                .plugin(tauri_plugin_updater::Builder::new().build())?;
             // The single-instance plugin is not atomic on macOS: this OS lock, held for the process
             // lifetime, keeps a racing second launch from retiring our published drag copies or
             // opening the catalog.
@@ -1996,6 +2002,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            updates::app_update,
             create_library,
             open_library,
             get_library,
@@ -2064,8 +2071,15 @@ pub fn run() {
             export_model,
             export_asset
         ])
-        .run(tauri::generate_context!())
-        .expect("Lootbag could not start");
+        .build(tauri::generate_context!())
+        .expect("Lootbag could not start")
+        .run(|_, event| {
+            if let tauri::RunEvent::ExitRequested { api, .. } = event {
+                if updates::installing() {
+                    api.prevent_exit();
+                }
+            }
+        });
 }
 
 #[cfg(test)]

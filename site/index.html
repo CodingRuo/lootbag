@@ -45,9 +45,13 @@ header.bar { padding-block: 14px; border-bottom: 1px solid var(--line); backgrou
 header.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font: 730 1.4rem/1 var(--sans); letter-spacing: -.055em; }
 .brand-mark { width: 36px; height: 36px; flex: none; }
-.brand .maker { padding-left: 14px; margin-left: 4px; border-left: 1px solid var(--control-line); }
-.brand .maker-logo { width: 72px; }
-.brand .maker-logo, .brand-mark { filter: brightness(var(--mark-brightness, 1)); }
+.brand a { min-height: 44px; text-decoration: none; }
+.brand-home { display: inline-flex; align-items: center; gap: inherit; color: inherit; }
+.brand-mark { filter: brightness(var(--mark-brightness, 1)); }
+.brand .maker { margin-left: 4px; }
+.brand .maker::before { content: ""; height: 16px; margin-right: 6px; border-left: 1px solid var(--control-line); }
+.brand .wordmark { width: 82px; aspect-ratio: 494 / 106; fill: var(--fg); fill: light-dark(#171715, #f6f5f2); }
+.brand .maker:hover .wordmark { box-shadow: 0 2px var(--bg), 0 4px #ff5929; }
 .bar-right { display: flex; align-items: center; gap: clamp(24px, 5vw, 88px); }
 .bar nav { display: flex; gap: 32px; font-size: .9rem; font-weight: 600; flex-wrap: wrap; }
 .bar nav a { display: inline-flex; align-items: center; min-height: 36px; color: var(--soft); text-decoration: none; }
@@ -153,6 +157,7 @@ td.num { font-variant-numeric: tabular-nums; }
 
 footer { background: var(--bg); padding-block: 48px 64px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.92rem; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
+footer p a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
 
 @media (max-width: 1150px) {
   .wrap { width: 92%; }
@@ -179,8 +184,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
   .types, .library-types { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .brand { font-size: 1.2rem; gap: 6px; }
   .brand-mark { width: 32px; height: 32px; }
-  .brand .maker { margin-left: 1px; gap: 5px; font-size: 10px; border-left: 0; padding: 0; }
-  .brand .maker-logo { width: 60px; }
+  .brand .maker { margin-left: 1px; gap: 5px; font-size: 10px; }
+  .brand .maker::before { display: none; }
+  .brand .wordmark { width: 66px; }
   .hero .label { font-size: .675rem; }
   .hero .lede { margin-top: 16px; }
   .btn { padding-inline: 12px; gap: 8px; }
@@ -192,7 +198,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 }
 @media (max-width: 360px) {
   .brand { font-size: 1.1rem; gap: 4px; }
-  .brand .maker-logo { width: 54px; }
+  .brand .wordmark { width: 54px; }
   .bar nav { gap: 0 5px; font-size: .77rem; }
   .cta .btn { justify-content: center; width: 100%; }
   th, td { padding-inline: 10px; }
@@ -203,6 +209,15 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="zeile30" viewBox="-3 -3 494 106" fill-rule="evenodd">
+      <path transform="translate(0)" d="M0 0H82V18L29 81H83V100H-1V82L52 19H0Z"/>
+      <path transform="translate(89)" d="M70 70H20Q20 84 35 84H68L63 100H33Q0 100 0 69V59Q0 27 33 27H37Q70 27 70 59ZM20 56H50Q50 43 36 43H34Q20 43 20 56Z"/>
+      <path transform="translate(168)" d="M0 28H20V100H0ZM-1 9a11 11 0 1 1 22 0a11 11 0 1 1 -22 0Z"/>
+      <path transform="translate(198)" d="M0 0H20V100H0Z"/>
+      <path transform="translate(227)" d="M70 70H20Q20 84 35 84H68L63 100H33Q0 100 0 69V59Q0 27 33 27H37Q70 27 70 59ZM20 56H50Q50 43 36 43H34Q20 43 20 56Z"/>
+      <path fill="#ff5929" transform="translate(313)" d="M3 0H77V16L56 40C72 40 82 51 82 69 82 89 69 100 46 100H0V81H45C55 81 60 77 60 69S55 58 45 58H20V45L42 19H3Z"/>
+      <path fill="#ff5929" transform="translate(404)" d="M42 -1C69 -1 84 13 84 40V60C84 87 69 101 42 101S0 87 0 60V40C0 13 15 -1 42 -1ZM21 62L55 22Q51 18 42 18C28 18 21 25 21 40ZM63 38L29 78Q33 82 42 82C56 82 63 75 63 60Z"/>
+    </symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></g></symbol>
     <symbol id="i-sprite" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="5" height="12" rx="1"/><rect x="9.5" y="6" width="5" height="12" rx="1"/><rect x="16" y="6" width="5" height="12" rx="1"/></g></symbol>
@@ -220,7 +235,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="#top" data-i18n-aria="brandHome" aria-label="Lootbag by Zeile 30 – Startseite"><span class="brand-mark" aria-hidden="true"></span>Lootbag<span class="maker">by <span class="maker-logo" role="img" aria-label="Zeile 30"></span></span></a>
+    <div class="brand">
+      <a class="brand-home" href="#top" data-i18n-aria="brandHome" aria-label="Lootbag – Startseite"><span class="brand-mark" aria-hidden="true"></span>Lootbag</a>
+      <a class="maker" href="https://zeile30.at/" data-i18n-aria="makerLink" aria-label="Zeile30 besuchen" title="zeile30.at">by <svg class="wordmark" aria-hidden="true"><use href="#zeile30"/></svg></a>
+    </div>
     <div class="bar-right">
       <nav data-i18n-aria="navLabel" aria-label="Seitennavigation">
         <a href="#features" data-i18n="navFeatures">Funktionen</a>
@@ -244,9 +262,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
         <h1 data-i18n="heroTitle">Game-Assets zentral verwalten</h1>
         <p class="lede" data-i18n="heroLede">Durchsuche deine Pakete, prüfe Modelle, Texturen und Sounds in der Vorschau und exportiere die Auswahl mit allen Begleitdateien.</p>
         <div class="cta">
-          <a class="btn primary" href="https://github.com/CodingRuo/lootbag/releases/latest" data-i18n="ctaPrimary">Mac-Beta auf GitHub</a>
+          <a class="btn primary" href="https://lootbag-releases.schildw3rk.at/Lootbag-0.5.0-macos.zip" data-i18n="ctaPrimary">Mac-Beta laden</a>
           <a class="btn ghost" href="#features" data-i18n="ctaSecondary">Funktionen</a>
-          <small data-i18n="ctaNote">Kostenlos für Apple Silicon ab macOS 15.4. Windows-Download geplant.</small>
+          <small data-i18n="ctaNote">0.5.0 · Kostenlos für Apple Silicon ab macOS 15.4. Windows-Download geplant.</small>
         </div>
       </div>
       <a class="inventory" href="lootbag-catalog.png" data-i18n-aria="invLabel" aria-label="Lootbag mit zwölf Geländetexturen und Bildvorschau in Originalgröße ansehen">
@@ -289,7 +307,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
       <h2 data-i18n="libTitle">Lokale Ordner, Archive und S3</h2>
       <p class="intro" data-i18n="libStorage">Starte lokal, ohne Konto. Wenn du S3 verbindest, wird dein Bucket zum Hauptspeicher. Während Lootbag im Hintergrund hochlädt, kannst du weiterarbeiten. Auf mehreren Geräten hält dein selbst gehosteter Sync-Server den Katalog aktuell.</p>
       <div class="types library-types">
-        <div class="type"><div class="ico"><svg><use href="#i-zip"/></svg></div><h3 data-i18n="fZip">ZIP ohne Entpacken</h3><p data-i18n="fZipText">Binde ein ZIP direkt ein. Lootbag liest das Inhaltsverzeichnis und entpackt einzelne Dateien nur bei Bedarf in einen Cache.</p></div>
+        <div class="type"><div class="ico"><svg><use href="#i-zip"/></svg></div><h3 data-i18n="fZip">ZIP und Unity-Pakete</h3><p data-i18n="fZipText">Durchsuche ZIPs und .unitypackage-Dateien direkt. Lootbag entpackt Bilder, Sounds und Modelle erst bei Bedarf.</p></div>
         <div class="type"><div class="ico"><svg><use href="#i-copy"/></svg></div><h3 data-i18n="fDup">Duplikate über Packs hinweg</h3><p data-i18n="fDupText">Dasselbe Modell in drei Bundles? Lootbag vergleicht Dateiinhalte und zeigt, wo sonst noch eine Kopie liegt.</p></div>
         <div class="type"><div class="ico"><svg><use href="#i-license"/></svg></div><h3 data-i18n="fLicense">Lizenzen pro Paket</h3><p data-i18n="fLicenseText">Shop, Lizenz, Urheber und Kaufdatum am Paket. Bei importierten Paketen zeigt Lootbag gefundene Lizenzdateien an.</p></div>
         <div class="type"><div class="ico"><svg><use href="#i-search"/></svg></div><h3 data-i18n="fSearch">Schnelle Suche</h3><p data-i18n-html="fSearchText"><code>barr nuk</code> findet <code>SM_Prop_Barrel_Nuke_01</code>. Tags entstehen automatisch aus Datei- und Ordnernamen, Suchen lassen sich speichern.</p></div>
@@ -373,7 +391,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
       <div class="roadmap">
         <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rm1">Bibliothek, Vorschauen, Animationen, Projekt-Export</h3><p data-i18n="rm1t">Alle Asset-Typen mit Vorschau, Projektordner mit Rollen und Export samt Manifest.</p></div>
         <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rm2">Lizenzen, Credits, Duplikate, ZIP, Suche</h3><p data-i18n="rm2t">Paketinfos mit CREDITS.md beim Export, Duplikate über Packs hinweg, ZIPs ohne Entpacken, Auto-Tags und gespeicherte Suchen.</p></div>
-        <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rm3">Erste öffentliche Beta</h3><p data-i18n="rm3t">Signierter Download für macOS, dazu der Quellcode auf GitHub.</p></div>
+        <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rm3">Updates in der Mac-App</h3><p data-i18n="rm3t">Ab 0.5.0 meldet Lootbag neue Versionen. Du entscheidest, wann du das signierte Update installierst.</p></div>
         <div class="road"><span class="label" data-i18n="rmPlanned">Geplant</span><h3 data-i18n="rm4">Windows auf echter Hardware testen</h3><p data-i18n="rm4t">Der Windows-Build kompiliert. Getestet wird er mit Leuten, die Windows nutzen.</p></div>
         <div class="road"><span class="label" data-i18n="rmPlanned">Geplant</span><h3 data-i18n="rm5">Animationen auf einem Beispielmodell</h3><p data-i18n="rm5t">Clips nicht nur am Skelett, sondern an einer Figur zeigen.</p></div>
       </div>
@@ -383,8 +401,11 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top" data-i18n-aria="brandTop" aria-label="Lootbag by Zeile 30 – nach oben"><span class="brand-mark" aria-hidden="true"></span>Lootbag<span class="maker">by <span class="maker-logo" role="img" aria-label="Zeile 30"></span></span></a>
-    <p data-i18n="footer">Open Source unter GPL-3.0. Kostenlos für alle, die Spiele machen.</p>
+    <div class="brand">
+      <a class="brand-home" href="#top" data-i18n-aria="brandTop" aria-label="Lootbag – nach oben"><span class="brand-mark" aria-hidden="true"></span>Lootbag</a>
+      <a class="maker" href="https://zeile30.at/" data-i18n-aria="makerLink" aria-label="Zeile30 besuchen" title="zeile30.at">by <svg class="wordmark" aria-hidden="true"><use href="#zeile30"/></svg></a>
+    </div>
+    <p><span data-i18n="footer">Open Source unter GPL-3.0. Kostenlos für alle, die Spiele machen.</span> <a href="https://github.com/CodingRuo/lootbag" data-i18n="sourceLink">Quellcode auf GitHub</a></p>
   </div>
 </footer>
 
@@ -392,16 +413,17 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 (() => {
   const EN = {
     language: "Language",
+    sourceLink: "Source on GitHub",
     description: "Manage your game assets locally or in your own S3 storage with Lootbag. Search packs, preview files and export assets for your project.",
     screenshotAlt: "Lootbag showing terrain textures and the image preview",
     project: '"Forest game"', role: '"Forest ambience"', creditAuthor: "Creator:", creditLicense: "License:", creditStore: "Store:",
-    brandHome: "Lootbag by Zeile 30 – Home", brandTop: "Lootbag by Zeile 30 – Back to top", navLabel: "Page navigation",
+    brandHome: "Lootbag – Home", brandTop: "Lootbag – Back to top", makerLink: "Visit Zeile30", navLabel: "Page navigation",
     navFeatures: "Features", navProjects: "Projects", navCompare: "Compare", navRoadmap: "Roadmap",
     heroLabel: "Lootbag · Open source · GPL-3.0",
     heroTitle: "Manage your game assets in one place",
     heroLede: "Search your packs, preview models, textures and sounds, and export your selection with all its companion files.",
-    ctaPrimary: "Mac beta on GitHub", ctaSecondary: "Features",
-    ctaNote: "Free for Apple silicon Macs running macOS 15.4 or later. Windows download planned.",
+    ctaPrimary: "Download Mac beta", ctaSecondary: "Features",
+    ctaNote: "0.5.0 · Free for Apple silicon Macs running macOS 15.4 or later. Windows download planned.",
     invLabel: "View Lootbag with twelve terrain textures and the image preview at full size", waveLabel: "Waveform",
     playError: "Couldn’t play the sound. Press Play to try again.",
     featLabel: "Features", featTitle: "Preview assets in the catalog",
@@ -413,7 +435,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
     tModel: "3D models", tModelText: "FBX, GLB, glTF, OBJ and Blender. With textures, camera and thumbnails in the grid.",
     tAnim: "Animations", tAnimText: "FBX files without a mesh are detected as animations and played on the skeleton. Pick a clip, scrub, change speed.",
     libLabel: "Library", libTitle: "Local folders, archives and S3",
-    fZip: "ZIPs without unpacking", fZipText: "Link a ZIP directly. Lootbag reads its table of contents and extracts single files into a cache only when needed.",
+    fZip: "ZIP and Unity packages", fZipText: "Browse ZIP and .unitypackage files directly. Lootbag extracts images, sounds and models on demand.",
     libStorage: "Start locally without an account. Connect S3 to use your bucket as primary storage. Keep working while Lootbag uploads in the background. Host your own sync server to keep the catalog up to date across devices.",
     fDup: "Duplicates across packs", fDupText: "Same model in three bundles? Lootbag compares file contents and shows where else a copy lives.",
     fLicense: "Licenses per pack", fLicenseText: "Store, license, author and purchase date on each pack. For imported packs, Lootbag points out license files it finds.",
@@ -443,8 +465,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
     rmLabel: "Roadmap", rmTitle: "Released and planned features",
     rmDone: "Done", rmNext: "Next", rmPlanned: "Planned",
     rm1: "Library, previews, animations, project export", rm1t: "All asset types with previews, project folders with roles, and export with a manifest.",
-    rm2: "Licenses, credits, duplicates, ZIPs, search", rm2t: "Pack info with CREDITS.md on export, duplicates across packs, ZIPs without unpacking, auto-tags and saved searches.",
-    rm3: "First public beta", rm3t: "Signed download for macOS, plus the source code on GitHub.",
+    rm2: "Licenses, credits, duplicates, ZIPs, search", rm2t: "Pack info with CREDITS.md on export, duplicates across packs, ZIP and Unity packages, auto-tags and saved searches.",
+    rm3: "In-app updates for Mac", rm3t: "Starting with 0.5.0, Lootbag lets you know when a new version is available. You choose when to install the signed update.",
     rm4: "Test Windows on real hardware", rm4t: "The Windows build compiles. It gets tested with people who use Windows.",
     rm5: "Animations on a sample character", rm5t: "Show clips on a figure, not only on the skeleton.",
     footer: "Open source under GPL-3.0. Free for everyone who makes games."

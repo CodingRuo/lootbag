@@ -1,6 +1,6 @@
 [package]
 name = "lootbag"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
@@ -14,7 +14,7 @@ required-features = ["desktop"]
 
 [features]
 default = ["desktop"]
-desktop = ["dep:drag", "dep:block2", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener", "dep:tauri-plugin-single-instance"]
+desktop = ["dep:drag", "dep:block2", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-updater"]
 
 [build-dependencies]
 tauri-build = { version = "2.7.1", optional = true, features = [] }
@@ -47,6 +47,7 @@ tauri-plugin-single-instance = { version = "2", optional = true }
 drag = { version = "2.1.1", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "zip"], optional = true }
 block2 = { version = "0.6.2", optional = true }
 objc2 = { version = "0.6.5", optional = true }
 objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = ["std", "NSArray", "NSGeometry", "NSString", "NSURL"] }

@@ -45,7 +45,8 @@ Avoid: Hoard (AssetHoard), Stash, Trove, Quiver, Loadout, Packrat. Trademark reg
 
 ## Round 2 (2026-11-13): what others do that Lootbag does not
 
-Gaps 1–7 above are built (except `.unitypackage` browsing). Sources:
+Gaps 1–7 above are built, including [browsing raw assets in Unity packages](features.md#unity-pakete-ohne-entpacken).
+Prefab dependencies remain a gap. Sources:
 [AssetHoard](https://assethoard.com) and its [roadmap](https://assethoard.com/roadmap),
 [Sharp Stock](https://sharpknifegames.itch.io/sharp-stock-lite),
 [Asset Inventory](https://www.wetzold.com/tool/asset-inventory/),
@@ -57,7 +58,7 @@ Gaps 1–7 above are built (except `.unitypackage` browsing). Sources:
 | Drag assets out into an engine, DAW or Finder | AssetHoard, Sharp Stock, Asset Inventory | S–M | Build |
 | Reveal in Finder / open in the default app (Aseprite, Blender, Audacity) | mipGAM, most DAMs | S | Build |
 | Rescan packs and watched folders for new or changed files | AssetHoard | M | Build |
-| Browse `.unitypackage` in place (Synty, Asset Store) | AssetHoard, Asset Inventory | M | Build |
+| Browse `.unitypackage` in place (Synty, Asset Store) | AssetHoard, Asset Inventory | M | Shipped for raw assets |
 | Font preview (TTF/OTF/WOFF) | AssetHoard, Sharp Stock | S | Build |
 | Waveform thumbnails on sound cards | AssetHoard | S–M | Build |
 | Detect common licences (CC0, CC-BY, MIT, Kenney) in licence files | AssetHoard | S | Build |

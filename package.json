@@ -1,7 +1,7 @@
 {
   "name": "lootbag",
   "license": "GPL-3.0-or-later",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.5.0",

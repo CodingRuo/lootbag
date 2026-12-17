@@ -14,6 +14,20 @@ selected language for the labels in `CREDITS.md`. Names, tags, paths and license
 text stay as entered. System dialogs and operating system errors may follow the
 system language.
 
+## Mac updates
+
+The Apple silicon app checks [the public version file](https://lootbag-releases.schildw3rk.at/latest.json)
+five seconds after startup and every 30 minutes while open. The request sends
+no library data or storage credentials. Like any HTTPS request, it exposes your
+IP address to the hosting provider. Libraries work offline.
+
+Click the version in the top bar to check manually, disable automatic checks or
+enable background downloads. These settings apply to this device. Downloads
+are optional and stay in memory until you install or quit. Lootbag verifies the
+archive and its signed version against the bundled public key. You choose when
+to install. The app stays open and runs the new version on its next launch.
+Versions up to 0.4.0 need one manual upgrade. Development builds skip these checks.
+
 ## Windows
 
 Windows 10/11 x64 builds on a Windows machine with `pnpm tauri build --bundles nsis`
@@ -180,7 +194,8 @@ ZIP with `Paket importieren`.
 
 ## Unity-Pakete ohne Entpacken
 
-`Unity-Paket einbinden` (sidebar, next to `ZIP einbinden`) registers a
+Open **Paket hinzufügen** with ⌘I (Ctrl+I on Windows). Choose
+**Externe Quelle einbinden → Unity …** to register a
 `.unitypackage` in place for browsing its supported assets (sounds, images,
 models, fonts) as raw files. It is not a Unity project import: prefabs,
 materials, scenes and scripts are neither catalogued nor rebuilt, and Unity's

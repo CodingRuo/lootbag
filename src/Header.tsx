@@ -1,10 +1,11 @@
+import Updates from "./Updates";
 import { tr } from "./i18n.ts";
 import { PaneToggle } from "./WorkspaceControls";
 import type { Workspace } from "./useWorkspace";
 import { useEffect, useRef } from "react";
 import type { CatalogQuery } from "./useCatalogQuery.ts";
 import type { ImportProgress } from "./useImportQueue.ts";
-import { Icon, bytes, mac, number, type LibraryInfo, type Notice, type Setter } from "./ui.tsx";
+import { Icon, bytes, mac, native, number, type LibraryInfo, type Notice, type Setter } from "./ui.tsx";
 
 // Drop hint, top bar with the import action, and the notice/import progress banners.
 export default function Header({ ws, query, library, actionsDisabled, busy, notice, setNotice, dropHover, importLabel, importActive, importProgress, cancelling, cancelImport, importPackage }: {
@@ -70,6 +71,7 @@ export default function Header({ ws, query, library, actionsDisabled, busy, noti
             </button>
           </div>
         )}
+        {native && mac && <Updates />}
         <div className="language-control" role="group" aria-label={tr("Sprache")}>
           {(["de", "en"] as const).map(lang => <button key={lang} type="button" lang={lang}
             title={lang === "de" ? "Deutsch" : "English"} aria-label={lang === "de" ? "Deutsch" : "English"}
