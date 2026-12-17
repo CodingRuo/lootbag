@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="lootbag-mark.svg" type="image/svg+xml">
-<title>Lootbag</title>
+<title>Lootbag · Game-Assets zentral verwalten</title>
 <meta name="description" content="Mit Lootbag verwaltest du Game-Assets lokal oder in deinem S3-Speicher. Durchsuche Pakete, prüfe die Vorschau und exportiere Assets für dein Projekt.">
 <link rel="stylesheet" href="zeile30.css">
 <link rel="license" href="manrope-license.txt">
@@ -228,9 +228,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
         <a href="#vergleich" data-i18n="navCompare">Vergleich</a>
         <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
       </nav>
-      <div class="lang" role="group" aria-label="Sprache / Language">
-        <button type="button" id="lang-de" data-lang="de" aria-pressed="true" lang="de">DE</button>
-        <button type="button" id="lang-en" data-lang="en" aria-pressed="false" lang="en">EN</button>
+      <div class="lang" role="group" data-i18n-aria="language" aria-label="Sprache">
+        <button type="button" id="lang-de" data-lang="de" aria-label="Deutsch" aria-pressed="true" lang="de">DE</button>
+        <button type="button" id="lang-en" data-lang="en" aria-label="English" aria-pressed="false" lang="en">EN</button>
       </div>
     </div>
   </div>
@@ -250,7 +250,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
         </div>
       </div>
       <a class="inventory" href="lootbag-catalog.png" data-i18n-aria="invLabel" aria-label="Lootbag mit zwölf Geländetexturen und Bildvorschau in Originalgröße ansehen">
-        <img src="lootbag-catalog.png" width="1320" height="850" alt="Lootbag" fetchpriority="high">
+        <img id="catalog-preview" width="1320" height="850" alt="Lootbag mit Geländetexturen und Bildvorschau" fetchpriority="high">
+        <noscript><style>#catalog-preview {display:none}</style><img src="lootbag-catalog.png" width="1320" height="850" alt="Lootbag mit Geländetexturen und Bildvorschau"></noscript>
       </a>
     </div>
   </section>
@@ -301,17 +302,17 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
       <p class="label" data-i18n="projLabel">Projekte</p>
       <h2 data-i18n="projTitle">Assets für ein Projekt exportieren</h2>
       <div class="steps">
-        <div class="step"><span class="label" data-i18n="step1">Schritt 1</span><h3 data-i18n="s1Title">Sammeln</h3><p data-i18n="s1Text">Leg einen Projektordner an, etwa „Waldspiel“. Markiere die Assets und füge sie über „Sammelaktionen“ hinzu. Die Originale bleiben, wo sie sind.</p></div>
+        <div class="step"><span class="label" data-i18n="step1">Schritt 1</span><h3 data-i18n="s1Title">Sammeln</h3><p data-i18n="s1Text">Leg einen Projektordner an, etwa „Waldspiel“. Markiere die Assets und wähle „Zum Projekt …“. Die Originale bleiben, wo sie sind.</p></div>
         <div class="step"><span class="label" data-i18n="step2">Schritt 2</span><h3 data-i18n="s2Title">Rollen vergeben</h3><p data-i18n="s2Text">Gib jedem Asset eine Rolle wie „Held“ oder „Wald-Ambience“ und wähle die Variante, etwa OGG statt WAV.</p></div>
         <div class="step"><span class="label" data-i18n="step3">Schritt 3</span><h3 data-i18n="s3Title">Exportieren</h3><p data-i18n="s3Text">Lootbag kopiert alles in einen neuen Ordner, samt Texturen der Modelle, und schreibt ein Manifest und die Credits. Fehlendes siehst du vorher.</p></div>
       </div>
       <div class="files">
         <div class="file"><span class="label">manifest.json</span>
 <pre>{
-  <span class="k">"project"</span>: <span class="s">"Waldspiel"</span>,
+  <span class="k">"project"</span>: <span class="s" data-i18n="project">"Waldspiel"</span>,
   <span class="k">"assets"</span>: [{
     <span class="k">"name"</span>: <span class="s">"Underwater_Ambience_02"</span>,
-    <span class="k">"role"</span>: <span class="s">"Wald-Ambience"</span>,
+    <span class="k">"role"</span>: <span class="s" data-i18n="role">"Wald-Ambience"</span>,
     <span class="k">"package"</span>: <span class="s">"underwaterambientsfxpack"</span>,
     <span class="k">"license"</span>: <span class="s">"CC0"</span>,
     <span class="k">"variant"</span>: { <span class="k">"format"</span>: <span class="s">"OGG"</span> },
@@ -320,9 +321,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 }</pre></div>
         <div class="file"><span class="label">CREDITS.md</span>
 <pre><span class="h">## underwaterambientsfxpack</span>
-<span class="k">Urheber:</span> Example Audio
-<span class="k">Lizenz:</span> CC0
-<span class="k">Shop:</span> itch.io
+<span class="k" data-i18n="creditAuthor">Urheber:</span> Example Audio
+<span class="k" data-i18n="creditLicense">Lizenz:</span> CC0
+<span class="k" data-i18n="creditStore">Shop:</span> itch.io
 
 - Underwater_Ambience_02</pre></div>
       </div>
@@ -351,13 +352,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
         <table>
           <thead><tr><th data-i18n="thTool">Werkzeug</th><th data-i18n="thPrice">Preis</th><th data-i18n="thOss">Open Source</th><th data-i18n="thRuns">Läuft</th><th data-i18n="thTypes">Asset-Typen</th></tr></thead>
           <tbody>
-            <tr class="us"><td>Lootbag</td><td class="num">0 €</td><td data-i18n="ossYes">Ja, GPL-3.0</td><td data-i18n="runsUs">macOS 15.4+ (Apple Silicon)</td><td data-i18n="typesUs">Sounds, Bilder, Sprites, Materialien, 3D, Animationen</td></tr>
+            <tr class="us"><td>Lootbag</td><td class="num" data-i18n="priceUs">0 €</td><td data-i18n="ossYes">Ja, GPL-3.0</td><td data-i18n="runsUs">macOS 15.4+ (Apple Silicon)</td><td data-i18n="typesUs">Sounds, Bilder, Sprites, Materialien, 3D, Animationen</td></tr>
             <tr><td>AssetHoard</td><td class="num" data-i18n="priceHoard">Beta gratis, später Kauf</td><td data-i18n="ossUnknown">nicht angegeben</td><td>Win, Mac, Linux</td><td data-i18n="typesHoard">Breit, 80+ Formate</td></tr>
             <tr><td>Sharp Stock</td><td class="num" data-i18n="priceSharp">34,99 $ · Lite: 100 Assets</td><td data-i18n="ossNo">Nein</td><td>Win, Mac</td><td data-i18n="typesSharp">Bilder, Audio, Spine, 3D</td></tr>
             <tr><td>Asset Inventory 4</td><td class="num" data-i18n="priceInv">ca. 54 €</td><td data-i18n="ossNo">Nein</td><td data-i18n="runsInv">nur im Unity-Editor</td><td data-i18n="typesInv">Inhalte von Unity-Paketen</td></tr>
-            <tr><td>Eagle</td><td class="num">34,95 $</td><td data-i18n="ossNo">Nein</td><td>Win, Mac</td><td data-i18n="typesEagle">Bilder, Video, Audio; 3D per Plugin</td></tr>
+            <tr><td>Eagle</td><td class="num" data-i18n="priceEagle">34,95 $</td><td data-i18n="ossNo">Nein</td><td>Win, Mac</td><td data-i18n="typesEagle">Bilder, Video, Audio; 3D per Plugin</td></tr>
             <tr><td>Soundly</td><td class="num" data-i18n="priceSoundly">Gratis bis 10.000 Sounds, dann Abo</td><td data-i18n="ossNo">Nein</td><td>Win, Mac</td><td data-i18n="typesAudio">Nur Audio</td></tr>
-            <tr><td>Sononym</td><td class="num">89 €</td><td data-i18n="ossNo">Nein</td><td>Win, Mac, Linux</td><td data-i18n="typesAudio">Nur Audio</td></tr>
+            <tr><td>Sononym</td><td class="num" data-i18n="priceSononym">89 €</td><td data-i18n="ossNo">Nein</td><td>Win, Mac, Linux</td><td data-i18n="typesAudio">Nur Audio</td></tr>
           </tbody>
         </table>
       </div>
@@ -390,6 +391,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 <script>
 (() => {
   const EN = {
+    language: "Language",
+    description: "Manage your game assets locally or in your own S3 storage with Lootbag. Search packs, preview files and export assets for your project.",
+    screenshotAlt: "Lootbag showing terrain textures and the image preview",
+    project: '"Forest game"', role: '"Forest ambience"', creditAuthor: "Creator:", creditLicense: "License:", creditStore: "Store:",
     brandHome: "Lootbag by Zeile 30 – Home", brandTop: "Lootbag by Zeile 30 – Back to top", navLabel: "Page navigation",
     navFeatures: "Features", navProjects: "Projects", navCompare: "Compare", navRoadmap: "Roadmap",
     heroLabel: "Lootbag · Open source · GPL-3.0",
@@ -411,11 +416,11 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
     fZip: "ZIPs without unpacking", fZipText: "Link a ZIP directly. Lootbag reads its table of contents and extracts single files into a cache only when needed.",
     libStorage: "Start locally without an account. Connect S3 to use your bucket as primary storage. Keep working while Lootbag uploads in the background. Host your own sync server to keep the catalog up to date across devices.",
     fDup: "Duplicates across packs", fDupText: "Same model in three bundles? Lootbag compares file contents and shows where else a copy lives.",
-    fLicense: "Licences per pack", fLicenseText: "Store, licence, author and purchase date on each pack. For imported packs, Lootbag points out licence files it finds.",
+    fLicense: "Licenses per pack", fLicenseText: "Store, license, author and purchase date on each pack. For imported packs, Lootbag points out license files it finds.",
     fSearch: "Fast search", fSearchText: "<code>barr nuk</code> finds <code>SM_Prop_Barrel_Nuke_01</code>. Tags come from file and folder names, and searches can be saved.",
     projLabel: "Projects", projTitle: "Export assets for a project",
     step1: "Step 1", step2: "Step 2", step3: "Step 3",
-    s1Title: "Collect", s1Text: "Create a project folder like “Forest game”. Select the assets and add them using bulk actions. The originals stay in place.",
+    s1Title: "Collect", s1Text: "Create a project folder like “Forest game”. Select the assets and choose “Add to project…”. The originals stay in place.",
     s2Title: "Assign roles", s2Text: "Give each asset a role like “Hero” or “Forest ambience” and choose the variant, such as OGG instead of WAV.",
     s3Title: "Export", s3Text: "Lootbag copies everything into a new folder, including model textures, and writes a manifest and credits. You see what's missing first.",
     notLabel: "Data and license", notTitle: "Your library stays under your control",
@@ -428,6 +433,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
     tableHint: "Scroll sideways for more columns.", tableLabel: "Asset manager comparison",
     ossYes: "Yes, GPL-3.0", ossNo: "No", ossUnknown: "not stated", runsUs: "macOS 15.4+ (Apple silicon)",
     typesUs: "Sounds, images, sprites, materials, 3D, animations",
+    priceUs: "€0", priceEagle: "$34.95", priceSononym: "€89",
     priceHoard: "Free beta, paid later", typesHoard: "Broad, 80+ formats",
     priceSharp: "$34.99 · Lite: 100 assets", typesSharp: "Images, audio, Spine, 3D",
     priceInv: "about €54", runsInv: "Unity Editor only", typesInv: "Contents of Unity packages",
@@ -437,7 +443,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
     rmLabel: "Roadmap", rmTitle: "Released and planned features",
     rmDone: "Done", rmNext: "Next", rmPlanned: "Planned",
     rm1: "Library, previews, animations, project export", rm1t: "All asset types with previews, project folders with roles, and export with a manifest.",
-    rm2: "Licences, credits, duplicates, ZIPs, search", rm2t: "Pack info with CREDITS.md on export, duplicates across packs, ZIPs without unpacking, auto-tags and saved searches.",
+    rm2: "Licenses, credits, duplicates, ZIPs, search", rm2t: "Pack info with CREDITS.md on export, duplicates across packs, ZIPs without unpacking, auto-tags and saved searches.",
     rm3: "First public beta", rm3t: "Signed download for macOS, plus the source code on GitHub.",
     rm4: "Test Windows on real hardware", rm4t: "The Windows build compiles. It gets tested with people who use Windows.",
     rm5: "Animations on a sample character", rm5t: "Show clips on a figure, not only on the skeleton.",
@@ -446,7 +452,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
   const EN_NUM = { "3,2 s": "3.2 s", "24.000 Hz": "24,000 Hz", "153,6 kB": "153.6 kB" };
 
   // German lives in the markup; capture it once so switching back restores it exactly.
-  const DE = {};
+  const preview = document.getElementById("catalog-preview");
+  const description = document.querySelector('meta[name="description"]');
+  const DE = { description: description.content, screenshotAlt: preview.alt };
   document.querySelectorAll("[data-i18n]").forEach((el) => { DE[el.dataset.i18n] = el.textContent; });
   document.querySelectorAll("[data-i18n-html]").forEach((el) => { DE[el.dataset.i18nHtml] = el.innerHTML; });
   document.querySelectorAll("[data-i18n-aria]").forEach((el) => { DE[el.dataset.i18nAria] = el.getAttribute("aria-label"); });
@@ -456,19 +464,27 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
   const apply = (lang) => {
     const dict = lang === "en" ? EN : DE;
     document.documentElement.lang = lang;
+    document.title = "Lootbag · " + dict.heroTitle;
+    description.content = dict.description;
+    const screenshot = lang === "en" ? "lootbag-catalog-en.png" : "lootbag-catalog.png";
+    preview.alt = dict.screenshotAlt;
+    preview.parentElement.href = screenshot;
+    if (preview.getAttribute("src") !== screenshot) preview.src = screenshot;
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = dict[el.dataset.i18n] ?? DE[el.dataset.i18n]; });
     document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = dict[el.dataset.i18nHtml] ?? DE[el.dataset.i18nHtml]; });
     document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", dict[el.dataset.i18nAria] ?? DE[el.dataset.i18nAria]); });
     metas.forEach((el, i) => { el.textContent = lang === "en" ? (EN_NUM[metaDE[i]] ?? metaDE[i]) : metaDE[i]; });
     document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
     playLabel();
-    try { localStorage.setItem("lootbag-lang", lang); } catch {}
   };
 
   let stored = null;
   try { stored = localStorage.getItem("lootbag-lang"); } catch {}
-  const initial = stored === "de" || stored === "en" ? stored : ((navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en");
-  document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => apply(b.dataset.lang)));
+  const initial = stored === "de" || stored === "en" ? stored : (/^de(?:-|$)/i.test(navigator.language) ? "de" : "en");
+  document.querySelectorAll(".lang button").forEach((button) => button.addEventListener("click", () => {
+    apply(button.dataset.lang);
+    try { localStorage.setItem("lootbag-lang", button.dataset.lang); } catch {}
+  }));
 
   // Peak heights from the 90 equal time slices of loot-drop.wav.
   const peaks = [33, 31, 28, 40, 37, 35, 44, 42, 37, 32, 29, 34, 36, 32, 32, 30, 25, 21, 32, 29, 29, 26, 27, 27, 24, 33, 32, 29, 25, 25, 22, 21, 39, 38, 38, 38, 37, 33, 31, 29, 29, 27, 26, 23, 24, 24, 23, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 12, 11, 11, 11, 11, 10, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 3, 3, 2, 2, 2, 2, 2];
