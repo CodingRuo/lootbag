@@ -274,7 +274,7 @@ export type LoadedModel = Awaited<ReturnType<typeof loadModel>>;
 
 export function modelScene(loaded: LoadedModel) {
   const scene = new Scene();
-  scene.background = new Color("#202c3b");
+  scene.background = new Color("#1a1e22");
   scene.add(loaded.model, new HemisphereLight(0xffffff, 0x7185a2, 2));
   let skeleton: SkeletonHelper | null = null;
   let joints: Points<BufferGeometry, PointsMaterial> | null = null;

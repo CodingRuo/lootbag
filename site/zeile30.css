@@ -1,0 +1,60 @@
+/* Shared by the static landing page and the offline desktop build. */
+@font-face {
+  font-family: Manrope;
+  src: url("./manrope.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --bag-icon: url("./lootbag-mark.svg");
+  --sans: Manrope, "Avenir Next", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --bg: #0e1114;
+  --panel: #15191d;
+  --surface: #1c2126;
+  --hover: #252c31;
+  --line: #2a3137;
+  --control-line: #414b52;
+  --fg: #eef2f3;
+  --soft: #c1cace;
+  --muted: #9ba8b0;
+  --flare: #6ad9bb;
+  --on-flare: #0a211c;
+  --flare-hover: #89e6cd;
+  --accent: #76ddc2;
+  --focus: #8debd3;
+  --grid-line: #91c2c50a;
+  --grid-dot: #a4d5d521;
+  --grid-size: 46px;
+  color-scheme: dark;
+}
+
+/* Pinpoints sit exactly on the grid intersections at every zoom level. */
+.z30-grid {
+  background-image:
+    radial-gradient(circle, var(--grid-dot) 1px, transparent 1.35px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+  background-position: calc(50% + 0.5px) calc(0.5px - var(--grid-size) / 2),
+    calc(50% + var(--grid-size) / 2) 0, 0 0;
+}
+
+.brand-mark { background: var(--bag-icon) center / contain no-repeat; }
+
+.maker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.maker-logo {
+  width: 82px;
+  aspect-ratio: 494 / 106;
+  background: url("./zeile30.svg") center / contain no-repeat;
+}

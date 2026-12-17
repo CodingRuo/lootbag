@@ -79,7 +79,7 @@ export default function MaterialPreview({ group, onReady, visible }: {
         renderer.domElement.setAttribute("aria-label", `Materialvorschau: ${group.name}`);
         host.appendChild(renderer.domElement);
         const scene = new Scene();
-        scene.background = new Color("#202c3b");
+        scene.background = new Color("#1a1e22");
         scene.add(new HemisphereLight(0xffffff, 0x53647a, 2));
         const light = new DirectionalLight(0xffffff, 3);
         light.position.set(3, 4, 4);

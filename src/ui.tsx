@@ -151,6 +151,8 @@ const icons = {
   sprite: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M9 5v14M15 5v14" /></>,
   play: <path d="M7 4.5v15l12-7.5Z" />,
   pause: <path d="M8 5v14M16 5v14" />,
+  star: <path d="m12 2 3.1 6.3 7 1-5.05 4.9 1.2 7L12 18l-6.25 3.2 1.2-7L1.9 9.3l7-1z" />,
+  history: <><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6" /><path d="M12 7v5l3 2" /></>,
   grid: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
   list: <path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" />,
   filter: <><path d="M3 6h18M3 12h18M3 18h18" /><path d="M8 3v6m8 0v6m-8 0v6" /></>,

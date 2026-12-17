@@ -1,3 +1,7 @@
+import { useWorkspace } from "./useWorkspace";
+import { fitLayout } from "./workspace";
+import { Divider } from "./WorkspaceControls";
+import QuickLook from "./QuickLook";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -26,7 +30,8 @@ type EmptiedTrash = { packages: number; files: number; diskErrors: string[] };
 
 
 export default function App() {
-  const [storage, setStorage] = useState("");
+  const ws = useWorkspace();
+  const [storage, setStorage] = useState<string | null>(null);
   const [library, setLibrary] = useState<LibraryInfo | null>(null);
   const [busy, setBusy] = useState<string | null>(
     native ? "Bibliothek wird geladen …" : null,
@@ -210,7 +215,10 @@ export default function App() {
   function useLibrary(info: LibraryInfo) {
     trashGeneration.current++;
     imports.resetImport();
-    setStorage("");
+    ws.setOverlay(null);
+    ws.setSelectMode(false);
+    query.setCollection(null);
+    if (info.root !== library?.root) setStorage(null);
     currentLibraryRoot.current = info.root;
     operationGeneration.current++; operationRunning.current = false; setBusy(null);
     setSelected(null);
@@ -269,6 +277,7 @@ export default function App() {
       // The backend tells ZIPs and Unity packages apart by their extension.
       const referenced = await invoke<AssetPackage>(archive ? "reference_zip" : "reference_folder", { source });
       setLibrary(await invoke<LibraryInfo>("get_library"));
+      query.setCollection(null);
       setPackageId(referenced.id);
       setFolderId(null);
       clearFilters();
@@ -405,28 +414,38 @@ export default function App() {
     });
   }
 
+  const panes = fitLayout(ws.layout, ws.width);
+  const inspector = library && <Inspector ws={ws} storage={storage ?? ""} library={library} query={query} selected={selected} setSelected={setSelected} file={file} selectedPackage={selectedPackage} projectFolders={projectFolders}
+            modelSelection={modelSelection} setModelSelection={setModelSelection} setSelectedFileId={setSelectedFileId} actionsDisabled={actionsDisabled}
+            act={act} setLibrary={setLibrary} setRevision={setRevision} refreshCatalog={refreshCatalog} setNotice={setNotice} trashItem={trashItem} openFile={openFile} relinkSource={relinkSource} editPackageInfo={editPackageInfo} previewGeneration={previewGeneration} />;
   return (
-    <div className={`app-shell ${library ? "editor-shell" : ""}`}>
-      <Header library={library} actionsDisabled={actionsDisabled} busy={busy} notice={notice} setNotice={setNotice}
+    <div className={`app-shell z30-grid ${library ? "editor-shell" : ""}`}>
+      <Header ws={ws} query={query} library={library} actionsDisabled={actionsDisabled} busy={busy} notice={notice} setNotice={setNotice}
         importLabel={imports.importLabel} dropHover={imports.dropHover} importActive={imports.importActive} importProgress={imports.importProgress} cancelling={imports.cancelling}
         cancelImport={imports.cancelImport} importPackage={imports.importPackage} />
       {!library ? (
         <Onboarding actionsDisabled={actionsDisabled} createLibrary={createLibrary} openLibrary={openLibrary} />
       ) : (
-        <div className="workspace">
-          <Sidebar storage={storage} importing={imports.importActive} savedSearches={query.savedSearches} searchJson={query.searchJson} applySavedSearch={query.applySavedSearch} deleteSavedSearch={query.deleteSavedSearch} library={library} traitsPending={traitsPending} catalogType={query.workflow ?? query.kind ?? ""} chooseType={query.chooseType} openLibrary={openLibrary} referenceFolder={referenceFolder} packageId={packageId} folderId={folderId} projectFolders={projectFolders} actionsDisabled={actionsDisabled}
+        <div className={`workspace${ws.layout.hideLeft ? " hide-left" : ""}${ws.layout.hideRight ? " hide-right" : ""}`}
+          style={{ "--left": panes.left + "px", "--right": panes.right + "px", "--tile": ws.layout.thumbnail + "px" } as React.CSSProperties}>
+          <Sidebar query={query} storage={storage} importing={imports.importActive} savedSearches={query.savedSearches} searchJson={query.searchJson} applySavedSearch={query.applySavedSearch} deleteSavedSearch={query.deleteSavedSearch} library={library} traitsPending={traitsPending} catalogType={query.workflow ?? query.kind ?? ""} chooseType={query.chooseType} openLibrary={openLibrary} referenceFolder={referenceFolder} packageId={packageId} folderId={folderId} projectFolders={projectFolders} actionsDisabled={actionsDisabled}
             filterPackage={query.filterPackage} filterFolder={query.filterFolder} trashItem={trashItem} editPackageInfo={editPackageInfo} rescanPackage={rescanPackage} watchPackage={watchPackage} refreshSources={refreshSources}
             setNotice={setNotice} setShowFolderDialog={setShowFolderDialog} setShowTrash={setShowTrash} trashGeneration={trashGeneration} />
-          <Catalog storage={storage} library={library} query={query} audio={audio} selected={selected} setSelected={setSelected} selection={selection} setSelection={setSelection}
+          <Divider ws={ws} side="left" size={panes.left} />
+          <Catalog ws={ws} file={file} referenceFolder={referenceFolder} importActive={imports.importActive}
+            createFolder={() => setShowFolderDialog(true)} openLibrary={openLibrary} storage={storage ?? ""} library={library} query={query} audio={audio} selected={selected} setSelected={setSelected} selection={selection} setSelection={setSelection}
             setSelectedFileId={setSelectedFileId} setModelSelection={setModelSelection} filteredPackage={filteredPackage} filteredFolderPath={filteredFolderPath}
             projectFolders={projectFolders} actionsDisabled={actionsDisabled} act={act} setLibrary={setLibrary} setRevision={setRevision} setNotice={setNotice}
             trashItem={trashItem} openFile={openFile} relinkSource={relinkSource} importPackage={imports.importPackage} previewGeneration={previewGeneration} />
-          <Inspector storage={storage} library={library} query={query} selected={selected} setSelected={setSelected} file={file} selectedPackage={selectedPackage} projectFolders={projectFolders}
-            modelSelection={modelSelection} setModelSelection={setModelSelection} setSelectedFileId={setSelectedFileId} actionsDisabled={actionsDisabled}
-            act={act} setLibrary={setLibrary} setRevision={setRevision} refreshCatalog={refreshCatalog} setNotice={setNotice} trashItem={trashItem} openFile={openFile} relinkSource={relinkSource} editPackageInfo={editPackageInfo} previewGeneration={previewGeneration} />
+          <Divider ws={ws} side="right" size={panes.right} />
+          {ws.overlay === "preview" ? <QuickLook page={query.page} loading={query.queryLoading} selected={selected}
+            select={asset => { setSelected(asset); setSelectedFileId(null); setModelSelection(null); query.record(asset); }}
+            changePage={query.setOffset} close={() => ws.setOverlay(null)}>
+            {inspector}
+          </QuickLook> : inspector}
         </div>
       )}
-      {library && <Transfers key={library.root} library={library} selected={filteredPackage ?? selectedPackage}
+      {library && <Transfers storageButton={ws.storageButton} key={library.root} library={library} selected={filteredPackage ?? selectedPackage}
         onStorage={setStorage} refresh={refreshCatalog} newLibrary={() => createLibrary(true)}
         importing={imports.importActive || actionsDisabled} />}
       {library && showFolderDialog && (

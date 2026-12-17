@@ -1,8 +1,14 @@
+import { PaneToggle } from "./WorkspaceControls";
+import type { Workspace } from "./useWorkspace";
+import { useEffect, useRef } from "react";
+import type { CatalogQuery } from "./useCatalogQuery.ts";
 import type { ImportProgress } from "./useImportQueue.ts";
 import { Icon, bytes, mac, number, type LibraryInfo, type Notice, type Setter } from "./ui.tsx";
 
 // Drop hint, top bar with the import action, and the notice/import progress banners.
-export default function Header({ library, actionsDisabled, busy, notice, setNotice, dropHover, importLabel, importActive, importProgress, cancelling, cancelImport, importPackage }: {
+export default function Header({ ws, query, library, actionsDisabled, busy, notice, setNotice, dropHover, importLabel, importActive, importProgress, cancelling, cancelImport, importPackage }: {
+  ws: Workspace;
+  query: CatalogQuery;
   library: LibraryInfo | null;
   actionsDisabled: boolean;
   busy: string | null;
@@ -16,32 +22,57 @@ export default function Header({ library, actionsDisabled, busy, notice, setNoti
   cancelImport: () => Promise<void>;
   importPackage: (zip?: boolean) => void;
 }) {
+  const searchInput = useRef<HTMLInputElement>(null);
+  // "/" outside text fields and Command/Control-F focus the search box.
+  useEffect(() => {
+    if (!library) return;
+    function focusSearch(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.("dialog")) return;
+      const typing = target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+      if (!((event.key === "/" && !typing && !event.metaKey && !event.ctrlKey) || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f"))) return;
+      event.preventDefault();
+      searchInput.current?.focus();
+      searchInput.current?.select();
+    }
+    document.addEventListener("keydown", focusSearch);
+    return () => document.removeEventListener("keydown", focusSearch);
+  }, [library]);
+
   return (
     <>
       {dropHover && <div className="native-drop-hint" role="status">{library && !actionsDisabled && !importActive ? "Ordner, ZIP- oder Unity-Pakete hier zum Importieren ablegen" : library ? "Bitte den laufenden Vorgang abwarten" : "Bitte zuerst eine Bibliothek öffnen"}</div>}
       <header className="topbar">
         <div className="brand">
-          <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="14" fill="#151b2a" />
-            <path d="M23 22c-2-4-2-8 1-10 2 2 3 3 4 2 1-2 3-3 4-3s3 1 4 3c1 1 2 0 4-2 3 2 3 6 1 10z" fill="#e6b456" />
-            <path d="M25 24h14c8 4 13 11 13 20 0 8-7 12-20 12S12 52 12 44c0-9 5-16 13-20z" fill="#e6b456" />
-            <rect x="22" y="20.5" width="20" height="4.5" rx="2.25" fill="#a8711c" />
-            <path d="M40 23c3 1 4 4 3.5 7.5" fill="none" stroke="#a8711c" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="43.5" cy="31.5" r="2.2" fill="#a8711c" />
-            <g fill="#151b2a">
-              <rect x="24" y="34" width="7" height="7" rx="1.6" />
-              <rect x="33" y="34" width="7" height="7" rx="1.6" />
-              <rect x="24" y="43" width="7" height="7" rx="1.6" />
-              <rect x="33" y="43" width="7" height="7" rx="1.6" fill="#e6b456" stroke="#151b2a" strokeWidth="2" />
-            </g>
-          </svg>
-          <div>
-            <strong>Lootbag</strong>
-            <span>Deine Assets. Dein nächstes Spiel.</span>
-          </div>
+          <span className="brand-mark" aria-hidden="true" />
+          <strong>Lootbag</strong>
+          {library && <PaneToggle ws={ws} side="left" />}
         </div>
+        {library && (
+          <div className="search-box">
+            <Icon name="search" />
+            <input
+              type="search"
+              value={query.text}
+              onChange={(event) => {
+                query.setText(event.target.value);
+                query.setOffset(0);
+              }}
+              ref={searchInput}
+              aria-label="Assets durchsuchen"
+              aria-keyshortcuts="/ Meta+F Control+F"
+              placeholder="Assets, Tags, Pakete und Ordner durchsuchen"
+            />
+            <button type="button" className="palette-trigger" aria-keyshortcuts="Meta+K Control+K"
+              title="Befehlspalette" aria-label="Befehlspalette" onClick={() => ws.setOverlay("commands")}>
+              <kbd>{mac ? "⌘ K" : "Strg K"}</kbd>
+            </button>
+          </div>
+        )}
         {library ? (
           <div className="topbar-actions">
+            <PaneToggle ws={ws} side="right" />
+            <div className="import-group">
             {mac ? (
               <button
                 className="button primary"
@@ -64,12 +95,14 @@ export default function Header({ library, actionsDisabled, busy, notice, setNoti
                 </button>
               </>
             )}
+              <button className="button primary import-options" aria-label="Importieren oder Quelle einbinden" title="Importieren oder Quelle einbinden"
+                disabled={actionsDisabled || importActive} onClick={() => ws.setOverlay("imports")}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.5" /></svg>
+              </button>
+            </div>
           </div>
         ) : (
-          <span className="local-badge">
-            <span />
-            Lokal gespeichert
-          </span>
+          <span className="maker">by <span className="maker-logo" role="img" aria-label="Zeile 30" /></span>
         )}
       </header>
 

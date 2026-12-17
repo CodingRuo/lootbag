@@ -13,7 +13,9 @@ export type TrashEntry = {
   parentTrashed: boolean;
 };
 
-export function TrashActions({ children, label, disabled, onTrash, onEditInfo, onOpenFile, onRescan, onWatch, watched = false, className = "" }: {
+export function TrashActions({ commands, onShow, children, label, disabled, onTrash, onEditInfo, onOpenFile, onRescan, onWatch, watched = false, className = "" }: {
+  commands?: { id: string; label: string; run: () => void }[];
+  onShow?: () => void;
   children: ReactNode;
   label: string;
   disabled: boolean;
@@ -39,19 +41,31 @@ export function TrashActions({ children, label, disabled, onTrash, onEditInfo, o
     <div className={`trash-actions ${className}`} onContextMenu={(event) => event.preventDefault()} onMouseUp={(event) => {
       if (event.button !== 2 || disabled) return;
       // WebKit fires contextmenu before pointerup light-dismiss; open after release.
+      onShow?.();
       position(event.clientX, event.clientY);
       menu.current?.showPopover();
     }}>
       {children}
       <button ref={button} className="icon-button" aria-label={`${label}: Aktionen`} aria-haspopup="menu"
         disabled={disabled} popoverTarget={id} onClick={(event) => {
+          onShow?.();
           const rect = event.currentTarget.getBoundingClientRect();
           position(rect.right - 224, rect.bottom + 4);
         }}>⋯</button>
       <div ref={menu} id={id} popover="auto" className="trash-menu" role="menu"
         onToggle={(event) => {
-          if (event.currentTarget.matches(":popover-open")) event.currentTarget.querySelector("button")?.focus();
+          const el = event.currentTarget;
+          if (!el.matches(":popover-open")) return;
+          const bounds = el.getBoundingClientRect();
+          if (bounds.bottom > window.innerHeight - 8) el.style.top = Math.max(8, window.innerHeight - bounds.height - 8) + "px";
+          el.querySelector("button")?.focus();
         }} onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+            const current = items.indexOf(document.activeElement as HTMLButtonElement);
+            items[(current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+          }
           if (event.key === "Escape") {
             event.preventDefault();
             menu.current?.hidePopover();
@@ -62,6 +76,8 @@ export function TrashActions({ children, label, disabled, onTrash, onEditInfo, o
           menu.current?.hidePopover();
           onOpenFile(reveal);
         }}>{reveal ? mac ? "Im Finder zeigen" : "Im Explorer zeigen" : "Öffnen"}</button>)}
+        {commands?.map(command => <button key={command.id} role="menuitem" className="neutral" disabled={disabled}
+          onClick={() => { menu.current?.hidePopover(); command.run(); }}>{command.label}</button>)}
         {onEditInfo && <button role="menuitem" className="neutral" disabled={disabled} onClick={() => {
           menu.current?.hidePopover();
           onEditInfo();

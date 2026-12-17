@@ -1147,11 +1147,15 @@ async fn query_catalog(
     app: AppHandle,
     query: CatalogQuery,
     audio_criteria: Option<AudioCriteria>,
+    ordered_ids: Option<Vec<i64>>,
 ) -> Result<CatalogPage> {
     let root = active_root(&app)?;
     background(move || {
-        with_preview_sources(&app, Library::writable(&root)?)?
-            .query_with_audio(query, audio_criteria)
+        with_preview_sources(&app, Library::writable(&root)?)?.query_ordered(
+            query,
+            audio_criteria,
+            ordered_ids,
+        )
     })
     .await
 }

@@ -255,13 +255,29 @@ clips, packing independent images and Windows publication remain pending.
 The editor separates Preview, Properties and Origin. Searchable cards or a
 compact list share pagination and filters; package navigation retains full
 names in tooltips. Export remains visible while scrolling the inspector.
-Checkboxes, Command/Control-click and Shift ranges select multiple entries on
-the current page. Arrow keys, Home/End and Shift-arrow work from a focused asset;
-Command/Control-A selects that page and Escape clears the selection. Changing a
-filter or page clears the selection. `Sammelaktionen` adds tags without replacing
-existing annotations, assigns project folders and recoverably trashes all
-variants. Material and sprite group selections include all their maps/frames.
-Each batch is atomic: an invalid entry or tag limit leaves the batch unchanged.
+Press Command-K (Control-K on Windows) for commands and library-wide asset
+matches. Type `>` for commands only. Arrow keys move the highlight, Enter runs
+the action and Escape closes the palette. Command/Control-F or `/` focuses
+the current catalog search. Remove individual filters with the chips above
+the results. Command/Control-I opens import and link options, P with the same
+modifier assigns assets to a project, and E exports the inspected variant.
+
+Space opens Quick Look on a focused card. Left and right arrows cross page
+boundaries. Escape returns to the card. Shift-Space or the play button auditions
+sound. Drag a pane divider or use its arrow keys to resize. Double-click resets
+that divider. The pane buttons, thumbnail slider and layout reset command
+control the workspace. Layout is device-local. Favorites, the last 100 used
+assets and recent commands are kept locally for each library.
+
+A click inspects a card. Use `Auswählen`, checkboxes, Command/Control-click
+or Shift ranges to select multiple entries on the current page. Arrow keys,
+Home/End and Shift-arrow work from a focused asset. Command/Control-A selects
+the page and Escape clears the selection. Changing the filter or page clears
+it too. The selection toolbar adds tags, assigns project folders and moves
+all variants to the trash. Drag the folder handle onto a project in the
+sidebar to assign a card or selection. Drag the card itself to export files.
+Material and sprite group selections include all their maps or frames.
+A failed batch leaves the selection's data unchanged.
 
 Choose `Materialien` to browse texture sets within their original package and
 folder. Select maps explicitly when a role is ambiguous, or omit a map while

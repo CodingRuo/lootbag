@@ -188,7 +188,7 @@ class Harness {
     if (Array.isArray(node)) return node.map((item) => this.text(item)).join(" ");
     return node && typeof node === "object" ? this.text(node.props?.children) : typeof node === "string" || typeof node === "number" ? String(node) : "";
   }
-  button(label: string) { return this.find((node) => node.type === "button" && this.text(node) === label); }
+  button(label: string) { return this.find((node) => node.type === "button" && this.text(node).trim() === label); }
   async change(label: string, value: string) { this.control(label).props.onChange({ target: { value } }); await this.settle(); }
   async chooseType(value: string) { this.find((node) => node.type === "button" && node.props["data-type"] === value).props.onClick(); await this.settle(); }
   async click(label: string) { this.button(label).props.onClick(); await this.settle(); }
@@ -343,7 +343,7 @@ test("non-sound categories, clear filters, package and library changes visibly r
     assert.equal(app.latestRequest?.args.query.kind, "sound", "Choosing a package keeps the asset type");
     assert.equal(app.latestRequest?.args.audioCriteria, null);
     await app.change("Nach Audiokanälen filtern", "mono");
-    app.find((node) => node.type === "button" && app.text(node).trim() === "Bibliothek öffnen").props.onClick();
+    app.button("Bibliothek öffnen").props.onClick();
     await app.settle(); await app.runTimers();
     assert.ok(app.find((node) => node.props.title === "/owned/reopened"), "Storage shows the reopened library path as tooltip");
     assert.equal(app.latestRequest?.args.query.packageId, null);
@@ -395,6 +395,52 @@ test("AudioPreview reuses saved metadata without re-analyzing on open", async ()
     await preview.settle();
     assert.equal(preview.analysisRequests.length, 0);
   } finally { preview.dispose(); }
+});
+
+test("a failed catalog query drops stale counts and export, then retries the same search", async () => {
+  const app = new Harness();
+  const hasResults = () => app.elements(app.tree).some(node =>
+    node.props.className === "pagination" || node.props.className === "export-area");
+  try {
+    await app.mount();
+    assert.ok(hasResults());
+    await app.change("Assets durchsuchen", "wind"); await app.runTimers();
+    app.latestRequest!.reject(new Error("Katalog gesperrt")); await app.settle();
+    assert.match(app.text(app.tree), /Katalog nicht verfügbar/);
+    assert.doesNotMatch(app.text(app.control("Asset-Katalog")), /141 Assets/);
+    assert.equal(hasResults(), false);
+    await app.click("Erneut versuchen"); await app.runTimers();
+    assert.equal(app.latestRequest!.args.query.text, "wind");
+    app.latestRequest!.resolve(page([asset], 1)); await app.settle();
+    assert.match(app.text(app.control("Asset-Katalog")), /1 Asset gefunden/);
+    assert.ok(app.find(node => node.props.className === "export-area"));
+  } finally { app.dispose(); }
+});
+
+test("a failed transfer status read can recover automatically or via retry", async () => {
+  const { default: Transfers } = await import(new URL("Transfers.tsx", sourceRoot).href);
+  for (const manual of [false, true]) {
+    const app = new Harness();
+    const modes: string[] = [];
+    let reads = 0;
+    app.component = () => Transfers({ library, onStorage: (mode: string) => modes.push(mode) });
+    app.invoke = async command => {
+      assert.equal(command, "storage_status");
+      if (++reads === 1) throw new Error("Status fehlt");
+      return { settings: null };
+    };
+    try {
+      await app.settle();
+      assert.deepEqual(modes, []);
+      app.control("Abgleich prüfen").props.onClick(); await app.settle();
+      assert.match(app.text(app.tree), /Status fehlt/);
+      if (manual) await app.click("Erneut versuchen");
+      else await app.runTimers();
+      assert.equal(reads, 2);
+      assert.deepEqual(modes, [""]);
+      assert.doesNotMatch(app.text(app.tree), /Status fehlt|Abgleich prüfen/);
+    } finally { app.dispose(); }
+  }
 });
 
 test("late catalog successes and failures cannot replace results from the current audio scope", async () => {
@@ -559,7 +605,7 @@ test("obsolete sound preparations cannot publish after search replacement or lib
     assert.doesNotMatch(app.text(app.tree), /999/);
     await app.click("Vorbereitung verwerfen");
     await app.click("Analyse vorbereiten"); const beforeRoot = app.prepareRequests[2];
-    app.find((node) => node.type === "button" && app.text(node).trim() === "Bibliothek öffnen").props.onClick(); await app.settle();
+    app.button("Bibliothek öffnen").props.onClick(); await app.settle();
     assert.ok(app.populationCancellations.includes(beforeRoot.args.requestId));
     await app.chooseType("sound");
     await app.click("Analyse vorbereiten"); const afterRoot = app.prepareRequests[3];
@@ -836,6 +882,12 @@ test("saved searches apply every stored filter, can be saved from the search box
     assert.ok(app.find((node) => node.type === "button" && node.props.title === "Zombies"));
 
     app.control("Gespeicherte Suche Fässer löschen").props.onClick(); await app.settle();
+    const dialog = app.find(node => node.props["aria-labelledby"] === "delete-search-title");
+    assert.match(app.text(dialog), /Fässer/);
+    dialog.props.onClose(); await app.settle();
+    assert.equal(app.savedSearchCalls.length, 1, "Dismissing the dialog must not delete the search");
+    app.control("Gespeicherte Suche Fässer löschen").props.onClick(); await app.settle();
+    await app.click("Löschen");
     assert.deepEqual(app.savedSearchCalls[1], ["delete_saved_search", { id: 5 }]);
     assert.equal(app.elements(app.tree).some((node) => node.props.title === "Fässer"), false);
   } finally { app.dispose(); }
@@ -1006,5 +1058,53 @@ test("saved searches with malformed JSON or wrongly typed fields cannot break th
     const { query, audioCriteria } = app.latestRequest!.args;
     assert.deepEqual([query.text, query.kind, query.packageId, query.folderId, query.format, query.duplicates], ["", null, null, null, null, false]);
     assert.deepEqual(audioCriteria, { minDurationSeconds: null, maxDurationSeconds: 9, channels: "any", analysis: "ready" });
+  } finally { app.dispose(); }
+});
+
+test("personal views query the full library and dropping the last star keeps an empty scope", async () => {
+  const app = new Harness();
+  try {
+    await app.mount();
+    app.control("Favorit").props.onClick();
+    await app.settle();
+    assert.equal(app.control("Favorit").props["aria-pressed"], true);
+    await app.click("Favoriten");
+    await app.runTimers();
+    assert.deepEqual(app.latestRequest.args.orderedIds, [asset.id]);
+    app.latestRequest.resolve(page([asset], 1));
+    await app.settle();
+    app.control("Favorit").props.onClick();
+    await app.settle();
+    await app.runTimers();
+    assert.deepEqual(app.latestRequest.args.orderedIds, []);
+    app.latestRequest.resolve(page([], 0));
+    await app.settle();
+    assert.match(app.text(app.tree), /Noch keine Favoriten/);
+    app.find(node => node.props["data-type"] === "").props.onClick();
+    await app.settle();
+    await app.runTimers();
+    assert.equal(app.latestRequest.args.orderedIds, undefined);
+  } finally { app.dispose(); }
+});
+
+test("inspecting a card records history while explicit selection toggles without a modifier", async () => {
+  const app = new Harness();
+  try {
+    await app.mount();
+    const clickCard = async () => {
+      app.find(node => node.props.className === "asset-select").props.onClick({ currentTarget: { focus() {} } });
+      await app.settle();
+    };
+    await clickCard();
+    assert.doesNotMatch(app.text(app.tree), /ausgewählt/);
+    await app.click("Auswählen");
+    await clickCard();
+    assert.match(app.text(app.tree), /1\s+ausgewählt/);
+    await clickCard();
+    assert.match(app.text(app.tree), /0\s+ausgewählt/);
+    await app.click("Fertig");
+    await app.click("Zuletzt verwendet");
+    await app.runTimers();
+    assert.deepEqual(app.latestRequest.args.orderedIds, [asset.id]);
   } finally { app.dispose(); }
 });

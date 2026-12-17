@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { readPreference, remember, storePreference } from "./workspace.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { assetKey, type ImageWorkflow } from "./imageWorkflows";
 import type { CatalogSelection } from "./catalogSelection";
@@ -26,6 +27,43 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
   setModelSelection: Setter<ModelExportSelection | null>;
   setNotice: Setter<Notice | null>;
 }) {
+  const root = library?.root ?? "";
+  const [personal, setPersonal] = useState(() => loadPersonal(root));
+  const current = personal.root === root ? personal : loadPersonal(root);
+  const [collection, setCollection] = useState<{ name: string; ids: number[] } | null>(null);
+  const orderedIds = collection?.ids;
+  useEffect(() => {
+    setPersonal(loadPersonal(root));
+    setCollection(null);
+  }, [root]);
+  function updatePersonal(key: "favorites" | "recent", ids: number[]) {
+    const next = { ...current, [key]: ids };
+    setPersonal(next);
+    storePreference("library:" + root, next);
+  }
+  function record(asset: Asset) {
+    if (current.recent[0] !== asset.id) updatePersonal("recent", remember(current.recent, asset.id, 100));
+  }
+  function favorite(asset: Asset) {
+    const ids = current.favorites.includes(asset.id) ? current.favorites.filter(id => id !== asset.id) : [asset.id, ...current.favorites];
+    updatePersonal("favorites", ids);
+    if (collection?.name === "Favoriten") setCollection({ name: "Favoriten", ids });
+  }
+  function showCollection(name: string, ids: number[]) {
+    filterPackage(null);
+    clearFilters();
+    setText("");
+    // Keep a stable order while the user visits entries in the recent view.
+    setCollection({ name, ids: ids.slice() });
+    setSelected(null);
+    setSelectedFileId(null);
+    setModelSelection(null);
+  }
+  function jump(asset: Asset) {
+    record(asset);
+    focusAssetId.current = asset.id;
+    showCollection("Suchtreffer", [asset.id]);
+  }
   const [text, setText] = useState("");
   const [packageId, setPackageId] = useState<number | null>(null);
   const [folderId, setFolderId] = useState<number | null>(null);
@@ -71,7 +109,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
   const searchActive = searchJson !== JSON.stringify({ text: "", kind: null, workflow: null, packageId: null, folderId: null, originalFolder: null, format: null, tag: null, duplicates: false, audioFilters: EMPTY_AUDIO_FILTERS });
   const focusAssetId = useRef<number | null>(null);
   const focusFileId = useRef<number | null>(null);
-  const selectionScope = JSON.stringify([library?.root, text, packageId, folderId, originalFolder, format, kind, workflow, tag, duplicates, audioFilters, offset]);
+  const selectionScope = JSON.stringify([library?.root, orderedIds, text, packageId, folderId, originalFolder, format, kind, workflow, tag, duplicates, audioFilters, offset]);
 
   useEffect(() => {
     setSelection({ keys: [], anchor: null });
@@ -81,9 +119,17 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
 
   useEffect(() => {
     if (!library) return;
+    function failQuery(message: string) {
+      setPage(null);
+      setSelection({ keys: [], anchor: null });
+      setSelected(null);
+      setSelectedFileId(null);
+      setModelSelection(null);
+      setQueryError(message);
+    }
     if (audioFilterError) {
       setQueryLoading(false);
-      setQueryError(audioFilterError);
+      failQuery(audioFilterError);
       return;
     }
     let active = true;
@@ -92,6 +138,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
     const timer = window.setTimeout(() => {
       invoke<CatalogPage>("query_catalog", {
         audioCriteria,
+        orderedIds,
         query: {
           text,
           packageId,
@@ -125,7 +172,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
           );
         })
         .catch((error: unknown) => {
-          if (active) setQueryError(errorMessage(error));
+          if (active) failQuery(errorMessage(error));
         })
         .finally(() => {
           if (active) setQueryLoading(false);
@@ -135,7 +182,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
       active = false;
       window.clearTimeout(timer);
     };
-  }, [library?.root, text, packageId, folderId, originalFolder, format, kind, workflow, tag, duplicates, audioFilters, offset, revision]);
+  }, [library?.root, orderedIds, text, packageId, folderId, originalFolder, format, kind, workflow, tag, duplicates, audioFilters, offset, revision]);
 
   useEffect(() => {
     if (!library) return;
@@ -174,6 +221,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
 
   // Stored JSON is untrusted: unusable searches get a notice, fields of the wrong type their default.
   function applySavedSearch(saved: SavedSearch) {
+    setCollection(null);
     let value: unknown;
     try { value = JSON.parse(saved.queryJson); } catch { value = null; }
     if (!isRecord(value)) {
@@ -220,6 +268,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
   }
 
   function filterFolder(id: number) {
+    setCollection(null);
     setPackageId(null);
     setFolderId(id);
     clearFilters(true);
@@ -227,6 +276,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
   }
 
   function filterPackage(id: number | null) {
+    setCollection(null);
     setFolderId(null);
     setPackageId(id);
     clearFilters(true);
@@ -234,6 +284,8 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
   }
 
   function chooseType(value: CatalogType) {
+    if (!collection && (workflow ?? kind ?? "") === value && format === null && offset === 0) return;
+    setCollection(null);
     const grouped = value === "material" || value === "spriteSequence";
     setWorkflow(grouped ? value : null);
     setKind(grouped ? "image" : value as QueryKind || null);
@@ -242,6 +294,7 @@ export function useCatalogQuery({ library, revision, refreshCatalog, setSelected
   }
 
   return {
+    collection, setCollection, showCollection, jump, favorite, record, favorites: current.favorites, recent: current.recent,
     text, setText, packageId, setPackageId, folderId, setFolderId, originalFolder, setOriginalFolder, format, setFormat,
     kind, setKind, workflow, setWorkflow, tag, setTag, duplicates, setDuplicates, audioFilters, setAudioFilters, offset, setOffset, filters,
     page, setPage, queryLoading, queryError, focusAssetId, focusFileId, audioFilterCount, audioCriteria, audioFilterError,
@@ -254,3 +307,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const str = (value: unknown) => typeof value === "string" ? value : null;
 const id = (value: unknown) => Number.isSafeInteger(value) ? value as number : null;
 const oneOf = <T extends string>(value: unknown, options: readonly T[]) => options.includes(value as T) ? value as T : null;
+
+function loadPersonal(root: string) {
+  type Personal = { root: string; favorites: number[]; recent: number[] };
+  const ids = (v: unknown) => Array.isArray(v) && v.every(id => Number.isSafeInteger(id) && id > 0);
+  return readPreference<Personal>("library:" + root, { root, favorites: [], recent: [] }, (raw): raw is Personal =>
+    isRecord(raw) && raw.root === root && ids(raw.favorites) && ids(raw.recent));
+}

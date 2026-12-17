@@ -12,7 +12,22 @@ import { errorMessage } from "./errorMessage.ts";
 
 export function ImageThumbnail({ fileId, available, filename }: { fileId: number; available: boolean; filename: string }) {
   const [url, setUrl] = useState<string | null>(null);
+  const placeholder = useRef<HTMLSpanElement>(null);
+  const [nearby, setNearby] = useState(false);
+  // Resolve only once, shortly before the card scrolls into view.
   useEffect(() => {
+    const node = placeholder.current;
+    if (!node || !available) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setNearby(true);
+    }, { root: node.closest(".catalog-scroll"), rootMargin: "200px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [available]);
+  useEffect(() => {
+    if (!nearby) return;
     let active = true;
     const controller = new AbortController();
     let release = () => {};
@@ -24,9 +39,9 @@ export function ImageThumbnail({ fileId, available, filename }: { fileId: number
       setUrl(preview.url);
     }).catch(() => {});
     return () => { active = false; controller.abort(); release(); };
-  }, [fileId, available, filename]);
+  }, [fileId, available, filename, nearby]);
   const aseprite = /\.(ase|aseprite)$/i.test(filename);
-  return url ? <><img className="asset-thumbnail" src={url} alt="" draggable={false} title={aseprite ? "Aseprite · Erstes vollständiges Bild" : /\.gif$/i.test(filename) ? "GIF · Erstes Bild" : undefined} loading="lazy" onError={() => setUrl(null)} />{aseprite && <span className="model-thumbnail-status">Erstes Bild</span>}</> : <span aria-hidden="true">▧</span>;
+  return url ? <><img className="asset-thumbnail" src={url} alt="" draggable={false} title={aseprite ? "Aseprite · Erstes vollständiges Bild" : /\.gif$/i.test(filename) ? "GIF · Erstes Bild" : undefined} loading="lazy" onError={() => setUrl(null)} />{aseprite && <span className="model-thumbnail-status">Erstes Bild</span>}</> : <span ref={placeholder} aria-hidden="true">▧</span>;
 }
 
 export default function ImagePreview({ file }: { file: { id: number; originalFilename: string } }) {

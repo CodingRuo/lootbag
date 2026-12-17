@@ -254,6 +254,16 @@ const FILE_FOLDER: &str = "substr(f.relative_path, length(p.relative_path) + 2, 
 
 /// Returns the folder CTE, the filter and the value for its text parameter `?2`.
 fn catalog_filter(query: &CatalogQuery) -> (&'static str, String, String) {
+    catalog_filter_for(query, false)
+}
+
+fn catalog_filter_for(query: &CatalogQuery, ordered: bool) -> (&'static str, String, String) {
+    // Limit personal views before counting and paging. The list comes from this device only.
+    let scope = if ordered {
+        "JOIN (SELECT value AS asset_id, MIN(key) AS position FROM json_each(?14) GROUP BY value) chosen ON chosen.asset_id = a.id"
+    } else {
+        ""
+    };
     let folder_filter = "WITH RECURSIVE selected_folders(id) AS (
         SELECT id FROM folders WHERE id = ?6 UNION
         SELECT f.id FROM folders f JOIN selected_folders s ON f.parent_id = s.id)";
@@ -284,7 +294,7 @@ fn catalog_filter(query: &CatalogQuery) -> (&'static str, String, String) {
                 OR EXISTS(SELECT 1 FROM auto_tags t WHERE t.asset_id = a.id AND instr(t.tag, lower(?2)) > 0)
                 OR EXISTS(SELECT 1 FROM package_tags t WHERE t.package_id = p.id AND instr(lower(t.tag), lower(?2)) > 0)")),
     };
-    let filter = format!("FROM assets a JOIN packages p ON p.id = a.package_id JOIN active_asset_files f ON f.asset_id = a.id
+    let filter = format!("FROM assets a {scope} JOIN packages p ON p.id = a.package_id JOIN active_asset_files f ON f.asset_id = a.id
             WHERE (?1 IS NULL OR p.id = ?1)
             AND (?2 = '' OR {text_filter})
             AND (?3 IS NULL OR {FILE_FOLDER} = ?3)
@@ -1498,8 +1508,17 @@ impl Library {
 
     pub(crate) fn query_with_audio(
         &self,
+        query: CatalogQuery,
+        audio: Option<AudioCriteria>,
+    ) -> Result<CatalogPage> {
+        self.query_ordered(query, audio, None)
+    }
+
+    pub(crate) fn query_ordered(
+        &self,
         mut query: CatalogQuery,
         audio: Option<AudioCriteria>,
+        ordered_ids: Option<Vec<i64>>,
     ) -> Result<CatalogPage> {
         let audio = audio.unwrap_or_default();
         let active_audio = audio.validate(&query)?;
@@ -1523,8 +1542,15 @@ impl Library {
         } else {
             None
         };
-        let (folder_filter, mut filter, text) = catalog_filter(&query);
+        let (folder_filter, mut filter, text) = catalog_filter_for(&query, ordered_ids.is_some());
         filter.push_str(audio_filters::FILTER);
+        let ordered = ordered_ids.as_deref().map(id_list);
+        let order = if ordered.is_some() {
+            "chosen.position"
+        } else {
+            filter.push_str(" AND ?14 IS NULL");
+            "a.name COLLATE NOCASE, p.id, a.original_folder, a.id"
+        };
         let total = self
             .connection
             .query_row(
@@ -1542,7 +1568,8 @@ impl Library {
                     audio.min_duration_seconds,
                     audio.max_duration_seconds,
                     audio.channels.as_deref().unwrap_or("any"),
-                    audio.analysis.as_deref().unwrap_or("any")
+                    audio.analysis.as_deref().unwrap_or("any"),
+                    ordered
                 ],
                 |row| row.get(0),
             )
@@ -1552,7 +1579,7 @@ impl Library {
         } else {
             query.offset.max(0)
         };
-        let sql = format!("{folder_filter} SELECT a.id, a.name, p.id, p.name, a.original_folder, MIN(f.format), MIN(f.id) {filter} GROUP BY a.id ORDER BY a.name COLLATE NOCASE, p.id, a.original_folder, a.id LIMIT ?8 OFFSET ?9");
+        let sql = format!("{folder_filter} SELECT a.id, a.name, p.id, p.name, a.original_folder, MIN(f.format), MIN(f.id) {filter} GROUP BY a.id ORDER BY {order} LIMIT ?8 OFFSET ?9");
         let mut statement = self
             .connection
             .prepare(&sql)
@@ -1572,7 +1599,8 @@ impl Library {
                     audio.min_duration_seconds,
                     audio.max_duration_seconds,
                     audio.channels.as_deref().unwrap_or("any"),
-                    audio.analysis.as_deref().unwrap_or("any")
+                    audio.analysis.as_deref().unwrap_or("any"),
+                    ordered
                 ],
                 |row| Ok((asset_row(row)?, row.get::<_, i64>(6)?)),
             )
@@ -7371,6 +7399,36 @@ mod tests {
         assert_eq!(missing.total, 0);
         assert_eq!(missing.offset, 0);
         assert!(missing.items.is_empty());
+    }
+
+    #[test]
+    fn personal_catalog_keeps_order_across_pages_and_excludes_missing_assets() {
+        let workspace = Workspace::new();
+        let source = workspace.path("sounds");
+        fs::create_dir(&source).unwrap();
+        for name in ["a.wav", "b.wav", "c.wav"] {
+            fs::write(source.join(name), b"sound").unwrap();
+        }
+        let mut library = Library::create(&workspace.path("library")).unwrap();
+        library.import_folder(&source).unwrap();
+        let all = library.query(CatalogQuery::default()).unwrap().items;
+        let ids = vec![all[2].id, -1, all[0].id, all[2].id];
+        for (offset, expected) in [(0, all[2].id), (1, all[0].id)] {
+            let query = CatalogQuery {
+                limit: 1,
+                offset,
+                ..Default::default()
+            };
+            let page = library
+                .query_ordered(query, None, Some(ids.clone()))
+                .unwrap();
+            assert_eq!(page.total, 2);
+            assert_eq!(page.items[0].id, expected);
+        }
+        let empty = library
+            .query_ordered(CatalogQuery::default(), None, Some(vec![]))
+            .unwrap();
+        assert_eq!(empty.total, 0);
     }
 
     #[test]

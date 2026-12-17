@@ -84,13 +84,16 @@ function StorageDialog({ library, saved, close, connected }: {
   </dialog>;
 }
 
-export default function Transfers({ library, selected, onStorage, refresh, newLibrary, importing }: {
+export default function Transfers({ storageButton, library, selected, onStorage, refresh, newLibrary, importing }: {
   library: LibraryInfo; selected?: AssetPackage; onStorage: (storage: string) => void; refresh: () => void;
+  storageButton: React.RefObject<HTMLButtonElement | null>;
   newLibrary: () => void; importing: boolean;
 }) {
   const [status, setStatus] = useState<Status>();
   const [details, setDetails] = useState(false);
+  const indicator = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
+  const [readError, setReadError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [tick, setTick] = useState(0);
@@ -98,14 +101,23 @@ export default function Transfers({ library, selected, onStorage, refresh, newLi
   useEffect(() => {
     let active = true;
     let timer: number;
+    let retryDelay = 1000;
     async function read() {
       try {
         const next = await invoke<Status>("storage_status", { root });
         if (!active) return;
+        retryDelay = 1000;
+        setReadError("");
         setStatus(next);
+        if (!next.settings && !next.error) setDetails(false);
         onStorage(next.settings?.s3 ? "S3" : next.settings ? "Sync-Server" : "");
         timer = window.setTimeout(read, next.settings ? 800 : 4000);
-      } catch (reason) { if (active) setMessage(errorMessage(reason)); }
+      } catch (reason) {
+        if (!active) return;
+        setReadError(errorMessage(reason));
+        timer = window.setTimeout(read, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30000);
+      }
     }
     void read();
     return () => { active = false; window.clearTimeout(timer); };
@@ -113,7 +125,7 @@ export default function Transfers({ library, selected, onStorage, refresh, newLi
 
   const cfg = status?.settings;
   const pinned = !!selected && status?.pinned.includes(selected.relativePath);
-  const error = message || status?.error;
+  const error = readError || message || status?.error;
   const progress = !!status && status.total > 0 && status.phase === "Upload";
   const percent = progress ? Math.min(100, Math.floor(100 * status.done / status.total)) : 0;
   const speed = progress && !status.paused && status.rate > 0
@@ -122,6 +134,10 @@ export default function Transfers({ library, selected, onStorage, refresh, newLi
   const label = status?.paused ? "Pausiert" : status?.downloads ? "Download" : progress ? "↑ " + percent + " %" :
     status?.phase || (status?.last ? "Synchronisiert" : "Verbindung");
   const update = () => setTick(value => value + 1);
+  function closeDetails() {
+    setDetails(false);
+    indicator.current?.focus();
+  }
   async function control(paused: boolean | null, local?: boolean) {
     setMessage("");
     try { await invoke("control_transfer", { root, paused, local, conflict: local === undefined ? undefined : status?.conflict?.id }); update(); }
@@ -133,10 +149,13 @@ export default function Transfers({ library, selected, onStorage, refresh, newLi
     catch (reason) { setMessage(errorMessage(reason)); }
     finally { setPending(false); }
   }
-  return <footer className="transfer-bar">
-    <button className="text-button" onClick={() => setEditing(true)}>Speicher &amp; Geräte</button>
+  return <footer className="transfer-bar" onKeyDown={event => {
+    if (event.key === "Escape" && details && !editing) closeDetails();
+  }}>
+    <button ref={storageButton} className="text-button" disabled={!status} onClick={() => setEditing(true)}>Speicher &amp; Geräte</button>
     <button className="text-button" onClick={newLibrary} disabled={importing}>Neue Bibliothek</button>
-    {(cfg || error) && <button className="transfer-indicator" aria-label={error ? "Abgleich prüfen" : ["Übertragungen", label, speed].filter(Boolean).join(" · ")} aria-expanded={details} onClick={() => setDetails(!details)}>
+    <span className="maker">by <span className="maker-logo" role="img" aria-label="Zeile 30" /></span>
+    {(cfg || error) && <button ref={indicator} className="transfer-indicator" aria-label={error ? "Abgleich prüfen" : ["Übertragungen", label, speed].filter(Boolean).join(" · ")} aria-expanded={details} onClick={() => setDetails(!details)}>
       {error ? <span className="unavailable">Abgleich prüfen</span> : <>
         {label}
         {progress && <progress max={100} value={percent} />}
@@ -145,9 +164,10 @@ export default function Transfers({ library, selected, onStorage, refresh, newLi
       <span aria-hidden="true">{details ? "⌄" : "⌃"}</span>
     </button>}
     {details && <section className="transfer-popover" aria-label="Übertragungen">
-      <div className="storage-actions-row"><strong>Übertragungen</strong><button className="text-button" onClick={() => setDetails(false)}>Schließen</button></div>
+      <div className="storage-actions-row"><strong>Übertragungen</strong><button className="text-button" onClick={closeDetails}>Schließen</button></div>
       {error && <p role="alert">{error}</p>}
-      {cfg && status && <>
+      {readError && <button className="button outlined" onClick={update}>Erneut versuchen</button>}
+      {!readError && cfg && status && <>
         {status.conflict && <>
           <strong>{status.conflict.label} · Welche Fassung behalten?</strong>
           <p>Hier · {status.conflict.local}</p>

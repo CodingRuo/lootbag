@@ -1,3 +1,5 @@
+import { assetCommands } from "./CatalogCommands";
+import type { Workspace } from "./useWorkspace";
 import { useEffect, useState } from "react";
 import { errorMessage } from "./errorMessage";
 import { invoke } from "@tauri-apps/api/core";
@@ -28,7 +30,8 @@ type ExportResult =
   | { status: "exported"; path: string; sizeBytes: number };
 
 // Detail aside for the selected asset: variants, preview/properties/origin tabs and export.
-export default function Inspector({ storage, library, query, selected, setSelected, file, selectedPackage, projectFolders, modelSelection, setModelSelection, setSelectedFileId, actionsDisabled, act, setLibrary, setRevision, refreshCatalog, setNotice, trashItem, openFile, relinkSource, editPackageInfo, previewGeneration }: {
+export default function Inspector({ ws, storage, library, query, selected, setSelected, file, selectedPackage, projectFolders, modelSelection, setModelSelection, setSelectedFileId, actionsDisabled, act, setLibrary, setRevision, refreshCatalog, setNotice, trashItem, openFile, relinkSource, editPackageInfo, previewGeneration }: {
+  ws: Workspace;
   library: LibraryInfo;
   storage: string;
   query: CatalogQuery;
@@ -209,8 +212,8 @@ export default function Inspector({ storage, library, query, selected, setSelect
         refreshCatalog();
       } catch (reason) { setNotice({tone:"error", message:errorMessage(reason)}); }
       finally { setFetching(null); }
-    }}>{fetching === file.id ? "Lädt …" : file.kind === "model" || selected?.imageGroup
-      ? "Paket mit Begleitdateien laden" : "Datei laden · " + bytes(file.sizeBytes)}</button>
+    }}>{fetching === file.id ? "Lädt …" : requiresModelBundle(file) || selected?.imageGroup
+      ? "Alle fehlenden Dateien des Pakets laden" : "Datei laden · " + bytes(file.sizeBytes)}</button>
   ) : null;
 
   return (
@@ -218,12 +221,20 @@ export default function Inspector({ storage, library, query, selected, setSelect
       {selected && file ? (
         <>
           <div className="detail-heading">
-            <TrashActions className="detail-file-actions" label={`Datei ${file.originalFilename}`} disabled={actionsDisabled}
+            <div className="detail-shortcuts">
+              <button className="icon-button favorite" title="Favorit" aria-label="Favorit" aria-pressed={query.favorites.includes(selected.id)}
+                onClick={() => query.favorite(selected)}><Icon name="star" /></button>
+              {ws.overlay !== "preview" && <button className="text-button" title="Leertaste"
+                onClick={() => { query.record(selected); ws.setOverlay("preview"); }}>Schnellvorschau</button>}
+            </div>
+            <TrashActions commands={ws.overlay === "preview" ? undefined : assetCommands(ws, query, selected, file, setNotice)}
+              className="detail-file-actions" label={`Datei ${file.originalFilename}`} disabled={actionsDisabled}
               onTrash={() => trashItem("file", file.id, file.originalFilename)}
               onOpenFile={file.sourcePreview ? undefined : (reveal) => openFile(file, selected.packageId, reveal)}>
               <div className="detail-title">
-                <h2>{selected.imageGroup?.name ?? selected.name}</h2>
-                <p>{file.originalFilename}</p>
+                <h2 title={file.originalFilename}>{selected.imageGroup?.name ?? selected.name}</h2>
+                {(selected.imageGroup || file.originalFilename.replace(/\.[^.]+$/, "") !== selected.name) &&
+                  <p>{file.originalFilename}</p>}
               </div>
             </TrashActions>
             <p className="detail-source">{selected.packageName} · {format}{file.sourcePreview && " · Vorschau aus Quellordner"}</p>
@@ -391,15 +402,17 @@ export default function Inspector({ storage, library, query, selected, setSelect
           <div className="export-area">
             {file.sourcePreview === "synced" ? downloadButton : <button
               className="button primary full"
-              onClick={exportFile}
+              ref={ws.exportButton} onClick={() => { query.record(selected); exportFile(); }}
               disabled={actionsDisabled || !file.available || !!file.sourcePreview || ((requiresModelBundle(file) || selected.imageGroup != null) && modelSelection?.fileId !== file.id)}
             >
               <Icon name="download" />
-              {file.format === "BLEND" ? "Blender-Original exportieren" : "In Projekt exportieren"}
+              {file.format === "BLEND" ? "Blender-Original exportieren" : "Asset exportieren …"}
             </button>}
             <p>{file.sourcePreview === "synced" ? "Für den Export aus S3 laden. Die Vorschau läuft lokal." : file.sourcePreview ? "Für den Export nach dem Upload aus S3 laden." : selected.imageGroup ? "Kopiert die Originaldateien in einen neuen Ordner." : file.format === "BLEND" ? "Nur die .blend-Datei, ohne externe Texturen." : file.kind === "model" ? "Kopiert Modell und Ressourcen in einen neuen Ordner." : "Kopiert die Originaldatei unverändert."}</p>
           </div>
         </>
+      ) : queryError ? (
+        <div className="detail-empty"><p>Keine Vorschau verfügbar. Prüfe die Suche im Katalog.</p></div>
       ) : (
         <div className="detail-empty">
           <span className="sound-icon">
