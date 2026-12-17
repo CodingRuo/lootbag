@@ -3,7 +3,7 @@ import CatalogCommands, { assetCommands } from "./CatalogCommands";
 import ProjectDrag from "./ProjectDrag";
 import FilterChips from "./FilterChips";
 import { dimensions } from "./workspace";
-import type { Workspace } from "./useWorkspace";
+import { engines, type Workspace } from "./useWorkspace";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fileSrc } from "./fileSrc.ts";
@@ -261,9 +261,12 @@ export default function Catalog({ ws, file, importActive, openLibrary, reference
               (message) => confirm(message, { title: tr("Vor dem Export"), kind: "warning", okLabel: tr("Exportieren"), cancelLabel: tr("Abbrechen") }));
             if (result?.status === "exported") setNotice({ tone: "success", message: tr("Projekt exportiert: {0} · {1}", result.path, bytes(result.sizeBytes ?? 0)) });
         })}><Icon name="download" />{tr("Projekt exportieren …")}</button>
-        <button className="button outlined godot-trigger" disabled={actionsDisabled} onClick={() => ws.setOverlay("godot")}>
-          <Icon name="arrow" />{tr("An Godot senden …")}
-        </button>
+        <div className="engine-actions" role="group" aria-label={tr("An Engine senden")}>
+          {engines.map(engine => <button key={engine} className="button outlined" disabled={actionsDisabled}
+            aria-label={tr("An {0} senden …", engine)} title={tr("An {0} senden …", engine)} onClick={() => ws.setOverlay(engine)}>
+            <Icon name="arrow" />{engine}
+          </button>)}
+        </div>
       </div>}
       <div className="catalog-options">
         <FilterChips query={query} scope={filteredFolderPath ?? filteredPackage?.name} />

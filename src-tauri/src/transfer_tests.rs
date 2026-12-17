@@ -441,7 +441,8 @@ fn live_two_devices() {
     fs::create_dir(&game).unwrap();
     let marker = game.join("project.godot");
     fs::write(&marker, "config_version=5").unwrap();
-    let mut link = crate::library::godot::Link::connect(&b, &marker).unwrap();
+    use crate::library::engine_sync::{Engine, Link};
+    let mut link = Link::connect(&b, Engine::Godot, &marker).unwrap();
     let settings = ws.0.join("link.json");
     if cfg.s3 {
         let pending = link.plan(&b, folder.id, false, true).unwrap();

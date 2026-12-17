@@ -76,7 +76,7 @@ pub use drag_out::{
     DragStep, Trash,
 };
 #[cfg(any(feature = "desktop", test))]
-pub(crate) use project_export::godot;
+pub(crate) use project_export::engine_sync;
 pub use project_export::ProjectExportPlan;
 #[path = "package_info.rs"]
 mod package_info;

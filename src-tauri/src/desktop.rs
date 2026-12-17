@@ -1,6 +1,6 @@
 use crate::library::transfers::{Configuration, Manager as Transfers, Status as TransferStatus};
 use crate::library::{
-    godot, lock_instance, retire_drag_cache, AssetPackage, AudioCriteria, AudioMetadata,
+    engine_sync, lock_instance, retire_drag_cache, AssetPackage, AudioCriteria, AudioMetadata,
     AudioStatus, AudioWaveform, BulkAction, BulkResult, BulkSelection, CatalogFilters, CatalogPage,
     CatalogQuery, DragSource, DragStage, DuplicateCopy, EmbeddedAudioTags, EmptiedTrash,
     ExportOutcome, ImageGroup, ImageWorkflow, ImportControl, ImportProgress, KindCounts, Library,
@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 #[derive(Default)]
 struct Session {
     transfers: Transfers,
-    godot_publish: Mutex<()>,
+    engine_publish: Mutex<()>,
     root: Mutex<Option<PathBuf>>,
     import_gate: Mutex<()>,
     // Opening a library cleans its staging area. Only activation and another import
@@ -1248,9 +1248,10 @@ async fn set_folder_member(
 }
 
 #[tauri::command]
-async fn godot_link(
+async fn engine_link(
     app: AppHandle,
     root: String,
+    engine: engine_sync::Engine,
     folder_id: i64,
     marker: Option<String>,
     disconnect: bool,
@@ -1265,53 +1266,54 @@ async fn godot_link(
             .path()
             .app_config_dir()
             .map_err(|_| "Konfigurationsordner fehlt")?;
-        let path = godot::settings_path(&config, &root, folder_id)?;
+        let path = engine.settings_path(&config, &root, folder_id)?;
         if disconnect {
-            godot::save(&path, None)?;
+            engine_sync::save(&path, None)?;
             return Ok(None);
         }
-        let existing = godot::load(&path)?;
+        let existing = engine.load(&path)?;
         if let Some(chosen) = marker {
             let lib = Library::writable(&root)?;
             if !lib.folders()?.iter().any(|f| f.id == folder_id) {
                 return Err("Projektordner nicht im Katalog".into());
             }
-            let link = godot::Link::connect(&lib, Path::new(&chosen))?;
+            let link = engine_sync::Link::connect(&lib, engine, Path::new(&chosen))?;
             if !existing
                 .as_ref()
                 .is_some_and(|prior| prior.same_project(&link))
             {
                 fs::create_dir_all(config).map_err(|e| e.to_string())?;
-                godot::save(&path, Some(&link))?;
+                engine_sync::save(&path, Some(&link))?;
             }
-            return Ok(Some(link.root));
+            return Ok(Some(link.project_path()));
         }
-        Ok(existing.map(|l| l.root))
+        Ok(existing.map(engine_sync::Link::project_path))
     })
     .await
 }
 
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-enum GodotAction {
+enum EngineAction {
     Preview,
     Download,
     Apply,
 }
 
 #[tauri::command]
-async fn godot_changes(
+async fn engine_changes(
     app: AppHandle,
     root: String,
+    engine: engine_sync::Engine,
     folder_id: i64,
-    action: GodotAction,
+    action: EngineAction,
     token: Option<String>,
     language: String,
-) -> Result<godot::Plan> {
+) -> Result<engine_sync::Plan> {
     let root = storage_root(&app, &root)?;
     background(move || {
         // Previews and downloads write no game files. Only publishing needs the catalog gate.
-        let _gate = if matches!(action, GodotAction::Apply) {
+        let _gate = if matches!(action, EngineAction::Apply) {
             Some(catalog_write(&app, &root)?)
         } else {
             None
@@ -1320,15 +1322,17 @@ async fn godot_changes(
             .path()
             .app_config_dir()
             .map_err(|_| "Konfigurationsordner fehlt")?;
-        let settings = godot::settings_path(&config, &root, folder_id)?;
-        let mut link = godot::load(&settings)?.ok_or("Kein Godot-Projekt verbunden.")?;
+        let settings = engine.settings_path(&config, &root, folder_id)?;
+        let mut link = engine
+            .load(&settings)?
+            .ok_or("Kein Spielprojekt verbunden.")?;
         let transfers = &app.state::<Session>().inner().transfers;
         let cloud = transfers.cloud_import(&root).is_some();
         let lib = Library::writable(&root)?;
         let mut plan = link.plan(&lib, folder_id, language == "en", cloud)?;
         match action {
-            GodotAction::Preview => {}
-            GodotAction::Download => {
+            EngineAction::Preview => {}
+            EngineAction::Download => {
                 if token.as_ref() != Some(&plan.token) {
                     return Err("Die Vorschau ist veraltet. Bitte erneut prüfen.".into());
                 }
@@ -1355,8 +1359,8 @@ async fn godot_changes(
                     );
                 }
             }
-            GodotAction::Apply => {
-                let _publishing = file_gate(&app.state::<Session>().inner().godot_publish)?;
+            EngineAction::Apply => {
+                let _publishing = file_gate(&app.state::<Session>().inner().engine_publish)?;
                 link.apply(&lib, &settings, &plan, token.as_deref().unwrap_or_default())?;
             }
         }
@@ -2144,8 +2148,8 @@ pub fn run() {
             add_to_folder,
             remove_from_folder,
             set_folder_member,
-            godot_link,
-            godot_changes,
+            engine_link,
+            engine_changes,
             plan_project_export,
             export_project,
             trash_package,
@@ -2197,7 +2201,7 @@ pub fn run() {
         .run(|app, event| {
             let publishing = || {
                 matches!(
-                    app.state::<Session>().godot_publish.try_lock(),
+                    app.state::<Session>().engine_publish.try_lock(),
                     Err(TryLockError::WouldBlock)
                 )
             };

@@ -14,8 +14,8 @@ const MAX_MEMBERS: usize = 10_000;
 pub(super) const MAX_SCAN_BYTES: u64 = 256 * 1024 * 1024;
 
 #[cfg(any(feature = "desktop", test))]
-#[path = "godot.rs"]
-pub(crate) mod godot;
+#[path = "engine_sync.rs"]
+pub(crate) mod engine_sync;
 
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

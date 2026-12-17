@@ -539,12 +539,33 @@ step without progress or cancellation. Game-project profiles are not built yet.
    `res://assets/lootbag/`. Let Godot rescan the project. Its own import
    settings, UIDs, scenes, resources and `.godot/` data stay under its control.
 
-Run the same action again when source files change. Rescan linked source
-folders in Lootbag first. This is a manual, one-way transfer. It needs no
-editor plugin. The existing one-time project export still requires a new
-destination.
+## Send to Unity or Unreal Engine
 
-Lootbag remembers one target per library and project folder on this device.
+1. Open a Lootbag project folder and choose **Unity** or **Unreal**.
+   You can also search for the engine with ⌘K (Ctrl+K on Windows).
+2. Select an existing project as shown below. Review the files, including
+   subfolders and chosen variants. Download any missing S3 files first.
+3. Choose **Apply changes**. Lootbag copies the source files and credits.
+   Finish the import in the editor.
+
+| Engine | Select | Destination | Import and reimport |
+|---|---|---|---|
+| Unity | The folder containing `Assets` and `ProjectSettings/ProjectVersion.txt` | `Assets/Lootbag/` | Return to Unity. If needed, use **Assets → Refresh**. Unity manages the GUIDs and import settings in `.meta` files. |
+| Unreal | The `.uproject` file next to the `Content` folder | `Content/Lootbag/` | Confirm the editor's import prompt. Without Auto Reimport, import the source files into `/Game/Lootbag` in the Content Browser. Use **Reimport** on the existing assets for later changes. Unreal manages the `.uasset` files. |
+
+Lootbag skips scripts and engine packages. For a `.unitypackage`, first
+[add the package to Lootbag](#unity-pakete-ohne-entpacken) and select the
+individual assets you need. This workflow does not recreate Unity prefabs,
+scenes or material assignments.
+
+## Updating a linked project
+
+For all three engines, run the same action again when sources change.
+For a linked source folder, use **⋯ → Rescan** in Lootbag first.
+Transfers are manual and one-way. No editor plugin is required.
+The separate one-time project export still requires a new destination.
+
+Lootbag remembers one target per engine for each library and project folder on this device.
 It stores the destination, file names and SHA-256 hashes in the app's local
 configuration directory. Disconnecting forgets this record and leaves the
 game alone. A later connection will treat existing files as conflicts.
@@ -556,8 +577,13 @@ game alone. A later connection will treat existing files as conflicts.
 | Conflict | Keep an existing foreign file, a local edit or a local deletion. A conflict in a model also protects its other files. |
 | Missing or skipped | Keep earlier copies in the game. A missing chosen variant never silently switches to another format. |
 
-Supported sources are PNG, JPEG, TGA, WebP, WAV, OGG, MP3, GLB, glTF, FBX,
-OBJ, TTF and OTF, plus model buffers, materials and supported textures.
+All three targets accept PNG, JPEG, TGA, WAV, OGG, MP3, FBX, OBJ, TTF and OTF.
+Godot also accepts WebP, GLB and glTF. Unity also accepts PSD. Unreal also
+accepts PSD, GLB, glTF and FLAC. The editor and its enabled importers
+determine how each file is read. For Unreal, Lootbag replaces special
+characters with underscores and numbers duplicate names across extensions
+to avoid package name collisions. Model files keep their relative paths
+to buffers, materials and supported textures.
 Models with unresolved texture substitutions are skipped. The preview
 includes a separate `CREDITS.md`. When the transfer is incomplete or earlier
 assets remain in the game, Lootbag keeps existing credits for manual review.

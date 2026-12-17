@@ -262,9 +262,9 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
         <h1 data-i18n="heroTitle">Game-Assets zentral verwalten</h1>
         <p class="lede" data-i18n="heroLede">Durchsuche deine Pakete, prüfe Modelle, Texturen und Sounds in der Vorschau und exportiere die Auswahl mit allen Begleitdateien.</p>
         <div class="cta">
-          <a class="btn primary" href="https://lootbag-releases.schildw3rk.at/Lootbag-0.6.0-macos.zip" data-i18n="ctaPrimary">Mac-Beta laden</a>
+          <a class="btn primary" href="https://lootbag-releases.schildw3rk.at/Lootbag-0.7.0-macos.zip" data-i18n="ctaPrimary">Mac-Beta laden</a>
           <a class="btn ghost" href="#features" data-i18n="ctaSecondary">Funktionen</a>
-          <small data-i18n="ctaNote">0.6.0 · Kostenlos für Apple Silicon ab macOS 15.4. Windows-Download geplant.</small>
+          <small data-i18n="ctaNote">0.7.0 · Kostenlos für Apple Silicon ab macOS 15.4. Windows-Download geplant.</small>
         </div>
       </div>
       <a class="inventory" href="lootbag-catalog.png" data-i18n-aria="invLabel" aria-label="Lootbag mit zwölf Geländetexturen und Bildvorschau in Originalgröße ansehen">
@@ -318,12 +318,12 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
   <section class="block" id="projekte">
     <div class="wrap">
       <p class="label" data-i18n="projLabel">Projekte</p>
-      <h2 data-i18n="projTitle">Assets für ein Projekt exportieren</h2>
-      <p class="intro" data-i18n-html="godotIntro">Du arbeitest mit Godot? Öffne deinen Projektordner in Lootbag, wähle „An Godot senden …“ und öffne die Datei <code>project.godot</code>. Vor dem Kopieren siehst du, welche Dateien neu sind oder sich geändert haben. Was du im Spiel bearbeitet hast, bleibt erhalten.</p>
+      <h2 data-i18n="projTitle">Assets an Godot, Unity oder Unreal senden</h2>
+      <p class="intro" data-i18n-html="engineIntro">Wähle im Projektordner deine Engine oder suche sie mit ⌘K. Verbinde die Datei <code>project.godot</code>, den Unity-Projektordner oder die <code>.uproject</code>-Datei. Vor jeder Übertragung siehst du, was neu ist und was sich geändert hat. Deine Änderungen im Spielprojekt bleiben erhalten.</p>
       <div class="steps">
         <div class="step"><span class="label" data-i18n="step1">Schritt 1</span><h3 data-i18n="s1Title">Sammeln</h3><p data-i18n="s1Text">Leg einen Projektordner an, etwa „Waldspiel“. Markiere die Assets und wähle „Zum Projekt …“. Die Originale bleiben, wo sie sind.</p></div>
         <div class="step"><span class="label" data-i18n="step2">Schritt 2</span><h3 data-i18n="s2Title">Rollen vergeben</h3><p data-i18n="s2Text">Gib jedem Asset eine Rolle wie „Held“ oder „Wald-Ambience“ und wähle die Variante, etwa OGG statt WAV.</p></div>
-        <div class="step"><span class="label" data-i18n="step3">Schritt 3</span><h3 data-i18n="s3Title">Exportieren</h3><p data-i18n="s3Text">Lootbag kopiert alles in einen neuen Ordner, samt Texturen der Modelle, und schreibt ein Manifest und die Credits. Fehlendes siehst du vorher.</p></div>
+        <div class="step"><span class="label" data-i18n="step3">Schritt 3</span><h3 data-i18n="s3Title">Übertragen</h3><p data-i18n="s3Text">Prüfe die Vorschau und sende die Dateien zum Reimport an deine Engine. Für einen separaten Export wähle „Projekt exportieren …“. Dann erhältst du auch das Manifest und die Credits.</p></div>
       </div>
       <div class="files">
         <div class="file"><span class="label">manifest.json</span>
@@ -393,7 +393,7 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
         <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rm1">Bibliothek, Vorschauen, Animationen, Projekt-Export</h3><p data-i18n="rm1t">Alle Asset-Typen mit Vorschau, Projektordner mit Rollen und Export samt Manifest.</p></div>
         <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rm2">Lizenzen, Credits, Duplikate, ZIP, Suche</h3><p data-i18n="rm2t">Paketinfos mit CREDITS.md beim Export, Duplikate über Packs hinweg, ZIPs ohne Entpacken, Auto-Tags und gespeicherte Suchen.</p></div>
         <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rm3">Updates in der Mac-App</h3><p data-i18n="rm3t">Ab 0.5.0 meldet Lootbag neue Versionen. Du entscheidest, wann du das signierte Update installierst.</p></div>
-        <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rmGodot">Direkt an Godot senden</h3><p data-i18n-html="rmGodotText">Ab 0.6.0 kannst du mit ⌘K den Befehl „An Godot senden …“ aufrufen. Bei jedem Abgleich kopiert Lootbag neue und geänderte Assets nach <code>res://assets/lootbag/</code>. Du brauchst kein Plugin.</p></div>
+        <div class="road done"><span class="label" data-i18n="rmDone">Fertig</span><h3 data-i18n="rmEngines">Neu in 0.7.0 · Unity und Unreal Engine</h3><p data-i18n-html="rmEnginesText">Lootbag merkt sich für jede Engine ein Ziel pro Projektordner. Unity liest die Dateien aus <code>Assets/Lootbag/</code>, Unreal aus <code>Content/Lootbag/</code>. Mit Auto Reimport übernimmt Unreal geänderte Dateien direkt im offenen Editor.</p></div>
         <div class="road"><span class="label" data-i18n="rmPlanned">Geplant</span><h3 data-i18n="rm4">Windows auf echter Hardware testen</h3><p data-i18n="rm4t">Der Windows-Build kompiliert. Getestet wird er mit Leuten, die Windows nutzen.</p></div>
         <div class="road"><span class="label" data-i18n="rmPlanned">Geplant</span><h3 data-i18n="rm5">Animationen auf einem Beispielmodell</h3><p data-i18n="rm5t">Clips nicht nur am Skelett, sondern an einer Figur zeigen.</p></div>
       </div>
@@ -425,7 +425,7 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
     heroTitle: "Manage your game assets in one place",
     heroLede: "Search your packs, preview models, textures and sounds, and export your selection with all its companion files.",
     ctaPrimary: "Download Mac beta", ctaSecondary: "Features",
-    ctaNote: "0.6.0 · Free for Apple silicon Macs running macOS 15.4 or later. Windows download planned.",
+    ctaNote: "0.7.0 · Free for Apple silicon Macs running macOS 15.4 or later. Windows download planned.",
     invLabel: "View Lootbag with twelve terrain textures and the image preview at full size", waveLabel: "Waveform",
     playError: "Couldn’t play the sound. Press Play to try again.",
     featLabel: "Features", featTitle: "Preview assets in the catalog",
@@ -442,12 +442,12 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
     fDup: "Duplicates across packs", fDupText: "Same model in three bundles? Lootbag compares file contents and shows where else a copy lives.",
     fLicense: "Licenses per pack", fLicenseText: "Store, license, author and purchase date on each pack. For imported packs, Lootbag points out license files it finds.",
     fSearch: "Fast search", fSearchText: "<code>barr nuk</code> finds <code>SM_Prop_Barrel_Nuke_01</code>. Tags come from file and folder names, and searches can be saved.",
-    projLabel: "Projects", projTitle: "Export assets for a project",
-    godotIntro: "Working in Godot? Open your project folder in Lootbag, choose “Send to Godot…” and select your <code>project.godot</code> file. Review new and changed files before you copy them. Lootbag keeps any edits you made in the game project.",
+    projLabel: "Projects", projTitle: "Send assets to Godot, Unity or Unreal",
+    engineIntro: "Pick an engine in your project folder or find it with ⌘K. Select <code>project.godot</code>, your Unity project folder or your <code>.uproject</code> file. Review new and changed files before each transfer. Lootbag keeps edits you made in your game project.",
     step1: "Step 1", step2: "Step 2", step3: "Step 3",
     s1Title: "Collect", s1Text: "Create a project folder like “Forest game”. Select the assets and choose “Add to project…”. The originals stay in place.",
     s2Title: "Assign roles", s2Text: "Give each asset a role like “Hero” or “Forest ambience” and choose the variant, such as OGG instead of WAV.",
-    s3Title: "Export", s3Text: "Lootbag copies everything into a new folder, including model textures, and writes a manifest and credits. You see what's missing first.",
+    s3Title: "Transfer", s3Text: "Review the changes and send the files to your engine for reimport. For a separate copy with a manifest and credits, choose “Export project…”.",
     notLabel: "Data and license", notTitle: "Your library stays under your control",
     n1: "Local operation", n1t: "Manage your library without an account. S3 and a self-hosted sync server are optional.",
     n2: "Your collection", n2t: "The catalog contains the files you import or link. Lootbag has no store or asset generator.",
@@ -470,7 +470,7 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
     rm1: "Library, previews, animations, project export", rm1t: "All asset types with previews, project folders with roles, and export with a manifest.",
     rm2: "Licenses, credits, duplicates, ZIPs, search", rm2t: "Pack info with CREDITS.md on export, duplicates across packs, ZIP and Unity packages, auto-tags and saved searches.",
     rm3: "In-app updates for Mac", rm3t: "Starting with 0.5.0, Lootbag lets you know when a new version is available. You choose when to install the signed update.",
-    rmGodot: "Send assets directly to Godot", rmGodotText: "Starting with 0.6.0, press ⌘K and choose “Send to Godot…”. Each time you run it, Lootbag copies new and updated assets to <code>res://assets/lootbag/</code>. No plugin required.",
+    rmEngines: "New in 0.7.0 · Unity and Unreal Engine", rmEnginesText: "Lootbag remembers one destination per engine for each project folder. Unity reads files from <code>Assets/Lootbag/</code> and Unreal from <code>Content/Lootbag/</code>. With Auto Reimport enabled, Unreal picks up changes while the editor is open.",
     rm4: "Test Windows on real hardware", rm4t: "The Windows build compiles. It gets tested with people who use Windows.",
     rm5: "Animations on a sample character", rm5t: "Show clips on a figure, not only on the skeleton.",
     footer: "Open source under GPL-3.0. Free for everyone who makes games."

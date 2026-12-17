@@ -757,9 +757,9 @@ fn licence_suggestions_come_from_managed_external_and_zip_packages() {
         .is_empty());
 }
 
-mod godot_sync {
+mod engine_tests {
     use super::*;
-    use godot::{Link, State};
+    use engine_sync::{Engine, Link, State};
 
     fn setup() -> (Workspace, Library, i64, PathBuf) {
         let w = Workspace::new();
@@ -770,21 +770,25 @@ mod godot_sync {
             marker.clone(),
             b"; Engine configuration file\nconfig_version=5\n",
         );
-        let settings = godot::settings_path(&w.0, lib.root(), id).unwrap();
-        godot::save(&settings, Some(&Link::connect(&lib, &marker).unwrap())).unwrap();
+        let settings = Engine::Godot.settings_path(&w.0, lib.root(), id).unwrap();
+        engine_sync::save(
+            &settings,
+            Some(&Link::connect(&lib, Engine::Godot, &marker).unwrap()),
+        )
+        .unwrap();
         (w, lib, id, settings)
     }
-    fn preview(lib: &Library, id: i64, path: &Path) -> (Link, godot::Plan) {
-        let mut link = godot::load(path).unwrap().unwrap();
+    fn preview(lib: &Library, id: i64, path: &Path) -> (Link, engine_sync::Plan) {
+        let mut link = Engine::Godot.load(path).unwrap().unwrap();
         let plan = link.plan(lib, id, false, false).unwrap();
         (link, plan)
     }
-    fn publish(lib: &Library, id: i64, path: &Path) -> godot::Plan {
+    fn publish(lib: &Library, id: i64, path: &Path) -> engine_sync::Plan {
         let (link, plan) = preview(lib, id, path);
         link.apply(lib, path, &plan, &plan.token).unwrap();
         plan
     }
-    fn state(plan: &godot::Plan, path: &str) -> State {
+    fn state(plan: &engine_sync::Plan, path: &str) -> State {
         plan.rows.iter().find(|r| r.path == path).unwrap().state
     }
 
@@ -824,8 +828,8 @@ mod godot_sync {
             fs::read(file.with_extension("wav.uid")).unwrap(),
             b"original"
         );
-        godot::save(&settings, None).unwrap();
-        assert!(godot::load(&settings).unwrap().is_none());
+        engine_sync::save(&settings, None).unwrap();
+        assert!(Engine::Godot.load(&settings).unwrap().is_none());
         assert!(file.is_file());
     }
 
@@ -906,7 +910,7 @@ mod godot_sync {
         let wav = a.files.iter().find(|f| f.format == "WAV").unwrap();
         lib.set_folder_member(id, a.id, Some(wav.id), None).unwrap();
         fs::remove_file(lib.resolve_preview(wav.id).unwrap()).unwrap();
-        let mut link = godot::load(&settings).unwrap().unwrap();
+        let mut link = Engine::Godot.load(&settings).unwrap().unwrap();
         let plan = link.plan(&lib, id, false, true).unwrap();
         assert_eq!(state(&plan, "Hit.wav"), State::Download);
         assert!(link.apply(&lib, &settings, &plan, &plan.token).is_err());
@@ -947,7 +951,7 @@ mod godot_sync {
         lib.add_to_folder(id, a.id).unwrap();
         let marker = w.path("other/project.godot");
         write(marker.clone(), b"not a project");
-        assert!(Link::connect(&lib, &marker).is_err());
+        assert!(Link::connect(&lib, Engine::Godot, &marker).is_err());
         let (mut link, p) = preview(&lib, id, &settings);
         std::os::unix::fs::symlink(w.path("other"), w.path("game/assets")).unwrap();
         assert!(link.apply(&lib, &settings, &p, &p.token).is_err());
@@ -955,5 +959,216 @@ mod godot_sync {
         fs::rename(w.path("game"), w.path("old")).unwrap();
         write(w.path("game/project.godot"), b"config_version=5");
         assert!(link.plan(&lib, id, false, false).is_err());
+    }
+
+    fn engine_projects(w: &Workspace) -> [(Engine, PathBuf, PathBuf); 2] {
+        let unity = w.path("unity");
+        write(
+            unity.join("ProjectSettings/ProjectVersion.txt"),
+            b"m_EditorVersion: 6000.7.0f1\n",
+        );
+        fs::create_dir(unity.join("Assets")).unwrap();
+        let unreal = w.path("unreal/Runner.uproject");
+        write(
+            unreal.clone(),
+            b"\xef\xbb\xbf{\"FileVersion\":3,\"EngineAssociation\":\"5.9\"}",
+        );
+        fs::create_dir(w.path("unreal/Content")).unwrap();
+        [
+            (Engine::Unity, unity, w.path("unity/Assets/Lootbag")),
+            (Engine::Unreal, unreal, w.path("unreal/Content/Lootbag")),
+        ]
+    }
+
+    #[test]
+    fn old_godot_record_and_new_engine_targets_stay_independent() {
+        let (w, mut lib, id, settings) = setup();
+        let audio = find(&lib, "Gone", "Pack");
+        lib.add_to_folder(id, audio.id).unwrap();
+        publish(&lib, id, &settings);
+        let mut old: Value = serde_json::from_slice(&fs::read(&settings).unwrap()).unwrap();
+        old.as_object_mut().unwrap().remove("engine");
+        write(settings.clone(), &serde_json::to_vec(&old).unwrap());
+        assert_eq!(
+            state(&preview(&lib, id, &settings).1, "Gone.wav"),
+            State::Same
+        );
+        assert!(Engine::Unity.load(&settings).is_err());
+        let targets = engine_projects(&w);
+        for (engine, selected, output) in &targets {
+            let path = engine.settings_path(&w.0, lib.root(), id).unwrap();
+            assert_ne!(settings, path);
+            let mut link = Link::connect(&lib, *engine, selected).unwrap();
+            let plan = link.plan(&lib, id, false, false).unwrap();
+            assert!(!output.exists());
+            link.apply(&lib, &path, &plan, &plan.token).unwrap();
+            assert_eq!(
+                engine.load(&path).unwrap().unwrap().project_path(),
+                *selected
+            );
+            assert_eq!(fs::read(output.join("Gone.wav")).unwrap(), b"gone");
+        }
+        let source = lib.resolve_preview(audio.files[0].id).unwrap();
+        fs::write(&source, b"new audio").unwrap();
+        for (engine, _, output) in &targets {
+            let sidecar = if *engine == Engine::Unity {
+                "Gone.wav.meta"
+            } else {
+                "Gone.uasset"
+            };
+            write(output.join(sidecar), b"engine import settings");
+            let path = engine.settings_path(&w.0, lib.root(), id).unwrap();
+            let mut link = engine.load(&path).unwrap().unwrap();
+            let plan = link.plan(&lib, id, false, false).unwrap();
+            assert_eq!(state(&plan, "Gone.wav"), State::Update);
+            link.apply(&lib, &path, &plan, &plan.token).unwrap();
+            assert_eq!(
+                fs::read(output.join(sidecar)).unwrap(),
+                b"engine import settings"
+            );
+            assert_eq!(fs::read(output.join("Gone.wav")).unwrap(), b"new audio");
+            let mut link = engine.load(&path).unwrap().unwrap();
+            assert_eq!(
+                state(&link.plan(&lib, id, false, false).unwrap(), "Gone.wav"),
+                State::Same
+            );
+            fs::write(output.join("Gone.wav"), b"local edit").unwrap();
+            assert_eq!(
+                state(&link.plan(&lib, id, false, false).unwrap(), "Gone.wav"),
+                State::Conflict
+            );
+        }
+        engine_sync::save(
+            &Engine::Unity.settings_path(&w.0, lib.root(), id).unwrap(),
+            None,
+        )
+        .unwrap();
+        assert!(Engine::Unreal
+            .load(&Engine::Unreal.settings_path(&w.0, lib.root(), id).unwrap())
+            .unwrap()
+            .is_some());
+        assert_eq!(
+            state(&preview(&lib, id, &settings).1, "Gone.wav"),
+            State::Update
+        );
+    }
+
+    #[test]
+    fn protect_unrelated_engine_files_even_if_created_after_preview() {
+        let (w, mut lib, id, _) = setup();
+        lib.add_to_folder(id, find(&lib, "Gone", "Pack").id)
+            .unwrap();
+        for (engine, selected, output) in engine_projects(&w) {
+            let mut link = Link::connect(&lib, engine, &selected).unwrap();
+            let plan = link.plan(&lib, id, false, false).unwrap();
+            let path = engine.settings_path(&w.0, lib.root(), id).unwrap();
+            let sidecar = if engine == Engine::Unity {
+                let folder_meta = output.with_extension("meta");
+                write(folder_meta.clone(), b"foreign folder GUID");
+                assert!(link.apply(&lib, &path, &plan, &plan.token).is_err());
+                assert!(!output.exists());
+                assert_eq!(fs::read(&folder_meta).unwrap(), b"foreign folder GUID");
+                fs::remove_file(folder_meta).unwrap();
+                "Gone.wav.meta"
+            } else {
+                "Gone.uasset"
+            };
+            write(output.join(sidecar), b"foreign");
+            assert!(link.apply(&lib, &path, &plan, &plan.token).is_err());
+            let conflict = link.plan(&lib, id, false, false).unwrap();
+            assert_eq!(state(&conflict, "Gone.wav"), State::Conflict);
+            assert!(!output.join("Gone.wav").exists());
+            assert_eq!(fs::read(output.join(sidecar)).unwrap(), b"foreign");
+        }
+    }
+
+    #[test]
+    fn engine_project_markers_and_output_roots_are_checked_again_at_apply() {
+        let (w, mut lib, id, _) = setup();
+        lib.add_to_folder(id, find(&lib, "Gone", "Pack").id)
+            .unwrap();
+        let [(unity, folder, _), (unreal, descriptor, _)] = engine_projects(&w);
+        assert!(Link::connect(&lib, unity, &folder.join("Assets")).is_err());
+        assert!(Link::connect(&lib, unreal, &folder).is_err());
+        assert!(Link::connect(&lib, unity, &descriptor).is_err());
+        for (engine, selection, marker) in [
+            (
+                unity,
+                &folder,
+                folder.join("ProjectSettings/ProjectVersion.txt"),
+            ),
+            (unreal, &descriptor, descriptor.clone()),
+        ] {
+            let mut link = Link::connect(&lib, engine, selection).unwrap();
+            let plan = link.plan(&lib, id, false, false).unwrap();
+            fs::write(&marker, b"{}").unwrap();
+            assert!(link
+                .apply(&lib, &w.path("unused"), &plan, &plan.token)
+                .is_err());
+            assert!(Link::connect(&lib, engine, selection).is_err());
+        }
+    }
+
+    #[test]
+    fn plan_for_target_formats_and_unreal_package_names() {
+        let (w, mut lib, id, _) = setup();
+        write(w.path("New/Stone.wav"), b"wav");
+        write(w.path("New/Stone.png"), b"png");
+        lib.import_folder(&w.path("New")).unwrap();
+        let sub = lib.create_folder("Desert props", Some(id)).unwrap();
+        for a in assets(&lib).into_iter().filter(|a| a.package_name == "New") {
+            lib.add_to_folder(sub.id, a.id).unwrap();
+        }
+        lib.add_to_folder(id, find(&lib, "tree", "Pack").id)
+            .unwrap();
+        let [(_, unity, _), (_, unreal, output)] = engine_projects(&w);
+        let mut u = Link::connect(&lib, Engine::Unity, &unity).unwrap();
+        let a = u.plan(&lib, id, false, false).unwrap();
+        assert_eq!(state(&a, "tree.gltf"), State::Unsupported);
+        assert_eq!(state(&a, "Desert props/Stone.wav"), State::New);
+        let mut ue = Link::connect(&lib, Engine::Unreal, &unreal).unwrap();
+        let b = ue.plan(&lib, id, false, false).unwrap();
+        let settings = w.path("ue.json");
+        assert!(ue.apply(&lib, &settings, &b, &a.token).is_err());
+        ue.apply(&lib, &settings, &b, &b.token).unwrap();
+        let mut names: Vec<_> = b
+            .rows
+            .iter()
+            .filter(|r| r.path.starts_with("Desert_props/"))
+            .map(|r| r.path.split('.').next().unwrap())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["Desert_props/Stone", "Desert_props/Stone_2"]);
+        assert!(b
+            .rows
+            .iter()
+            .any(|r| r.path.ends_with("tree.bin") && output.join(&r.path).exists()));
+        assert!(Engine::Unreal
+            .load(&settings)
+            .unwrap()
+            .unwrap()
+            .plan(&lib, id, false, false)
+            .unwrap()
+            .rows
+            .iter()
+            .all(|r| r.state == State::Same));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuse_symlinked_engine_asset_folders() {
+        let (w, mut lib, id, _) = setup();
+        lib.add_to_folder(id, find(&lib, "Gone", "Pack").id)
+            .unwrap();
+        for (engine, selected, output) in engine_projects(&w) {
+            let mut link = Link::connect(&lib, engine, &selected).unwrap();
+            let plan = link.plan(&lib, id, false, false).unwrap();
+            std::os::unix::fs::symlink(w.path("game"), &output).unwrap();
+            assert!(link.plan(&lib, id, false, false).is_err());
+            assert!(link
+                .apply(&lib, &w.path("unused"), &plan, &plan.token)
+                .is_err());
+            assert!(!w.path("game/Gone.wav").exists());
+        }
     }
 }

@@ -1,4 +1,4 @@
-import GodotDialog from "./GodotDialog";
+import EngineDialog from "./EngineDialog";
 import { tr, paneLabel } from "./i18n.ts";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -6,7 +6,7 @@ import CommandPalette, { WorkspaceDialog } from "./CommandPalette";
 import { folderPath, type ProjectFolder } from "./ProjectFolders";
 import { CATALOG_TYPES, Icon, mac, type Asset, type AssetFile, type Notice, type Setter } from "./ui";
 import type { CatalogQuery } from "./useCatalogQuery";
-import type { Workspace } from "./useWorkspace";
+import { engines, type Workspace } from "./useWorkspace";
 import { assetTitle, type Command } from "./workspace";
 import { assetKey } from "./imageWorkflows";
 
@@ -82,8 +82,13 @@ export default function CatalogCommands({ ws, query, root, assetActions, targets
     { id: "reset", label: tr("Layout zurücksetzen"), group: tr("Ansicht"), run: ws.reset },
   );
   if (!disabled) commands.push({ id: "create", label: tr("Projektordner anlegen …"), group: tr("Projekte"), run: createFolder });
-  if (!disabled && projectFolders.length) commands.push({ id: "godot", label: tr("An Godot senden …"),
-    group: tr("Projekte"), keywords: "Godot sync res:// project.godot", run: () => ws.setOverlay("godot") });
+  if (!disabled && projectFolders.length) {
+    const keywords = { Godot: "res:// project.godot", Unity: "Assets ProjectSettings", Unreal: "UE5 uproject Content" };
+    for (const engine of engines) {
+      commands.push({ id: engine.toLowerCase(), label: tr("An {0} senden …", engine), group: tr("Projekte"),
+        keywords: "Engine sync reimport " + keywords[engine], run: () => ws.setOverlay(engine) });
+    }
+  }
   if (ws.storageButton.current && !ws.storageButton.current.disabled) commands.push({
     id: "storage", label: tr("Speicher & Geräte …"), keywords: tr("Sync S3 Einstellungen"), group: tr("Bibliothek"), run: () => ws.storageButton.current?.click(),
   });
@@ -109,7 +114,8 @@ export default function CatalogCommands({ ws, query, root, assetActions, targets
     return () => document.removeEventListener("keydown", shortcuts);
   });
 
-  if (ws.overlay === "godot") return <GodotDialog key={root} root={root} folders={projectFolders} initial={query.folderId} close={close} />;
+  const engine = engines.find(name => name === ws.overlay);
+  if (engine) return <EngineDialog key={root} engine={engine} root={root} folders={projectFolders} initial={query.folderId} close={close} />;
   if (ws.overlay === "commands") return <CommandPalette libraryRoot={root} close={close} commands={commands}
     openAsset={asset => { query.jump(asset); if (ws.layout.hideRight) ws.toggle("hideRight"); }} />;
   if (!ws.overlay || ws.overlay === "preview") return null;
