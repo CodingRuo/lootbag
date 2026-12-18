@@ -158,7 +158,8 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
 
 @media (max-width: 1150px) {
   .wrap { width: 92%; }
-  .bar nav { gap: 20px; }
+  .bar nav { gap: 16px; }
+  .bar-right { gap: 20px; }
   .types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
@@ -178,6 +179,7 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
   .tooltip .meta { grid-area: 3 / 1 / 4 / 3; }
 }
 @media (max-width: 580px) {
+  .bar nav { font-size: .81rem; }
   .types, .library-types { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .brand { font-size: 1.2rem; gap: 6px; }
   .brand-mark { width: 32px; height: 32px; }
@@ -192,10 +194,13 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
   .play { gap: 8px; }
   .play .time { font-size: .6875rem; }
 }
+@media (max-width: 410px) {
+  .bar nav { gap: 0 5px; font-size: .77rem; }
+}
 @media (max-width: 360px) {
   .brand { font-size: 1.1rem; gap: 4px; }
   .brand .wordmark { width: 54px; }
-  .bar nav { gap: 0 5px; font-size: .77rem; }
+  .bar nav { font-size: .75rem; }
   .cta .btn { justify-content: center; width: 100%; }
   th, td { padding-inline: 10px; }
 }
@@ -241,6 +246,7 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
         <a href="#projekte" data-i18n="navProjects">Projekte</a>
         <a href="#vergleich" data-i18n="navCompare">Vergleich</a>
         <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
+        <a href="docs/index.html" data-i18n="navDocs">Doku</a>
       </nav>
       <div class="lang" role="group" data-i18n-aria="language" aria-label="Sprache">
         <button type="button" id="lang-de" data-lang="de" aria-label="Deutsch" aria-pressed="true" lang="de">DE</button>
@@ -409,7 +415,7 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
     screenshotAlt: "Lootbag showing terrain textures and the image preview",
     project: '"Forest game"', role: '"Forest ambience"', creditAuthor: "Creator:", creditLicense: "License:", creditStore: "Store:",
     brandHome: "Lootbag – Home", brandTop: "Lootbag – Back to top", makerLink: "Visit Zeile30", navLabel: "Page navigation",
-    navFeatures: "Features", navProjects: "Projects", navCompare: "Compare", navRoadmap: "Roadmap",
+    navFeatures: "Features", navProjects: "Projects", navCompare: "Compare", navRoadmap: "Roadmap", navDocs: "Docs",
     heroTitle: "Manage your game assets in one place",
     heroLede: "Search your packs, preview models, textures and sounds, and export your selection with all its companion files.",
     ctaPrimary: "Download Mac beta", ctaSecondary: "Features",
@@ -477,6 +483,7 @@ footer p a { color: var(--accent); text-decoration: underline; text-underline-of
   const apply = (lang) => {
     const dict = lang === "en" ? EN : DE;
     document.documentElement.lang = lang;
+    document.querySelector('[data-i18n="navDocs"]').href = "docs/index.html?lang=" + lang;
     document.title = "Lootbag · " + dict.heroTitle;
     description.content = dict.description;
     const screenshot = lang === "en" ? "lootbag-catalog-en.png" : "lootbag-catalog.png";
