@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lootbag · Handbuch</title>
+  <meta name="description" content="Lootbag auf dem Mac einrichten, Game-Assets finden und mit Godot, Unity und Unreal verwenden. Mit Anleitungen für S3 und Geräte-Sync.">
+  <link rel="icon" href="../lootbag-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../zeile30.css">
+  <link rel="stylesheet" href="docs.css">
+  <script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content"><span lang="de">Zum Inhalt</span><span lang="en">Skip to content</span></a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="zeile30" viewBox="-3 -3 494 106" fill-rule="evenodd">
+      <path transform="translate(0)" d="M0 0H82V18L29 81H83V100H-1V82L52 19H0Z"/>
+      <path transform="translate(89)" d="M70 70H20Q20 84 35 84H68L63 100H33Q0 100 0 69V59Q0 27 33 27H37Q70 27 70 59ZM20 56H50Q50 43 36 43H34Q20 43 20 56Z"/>
+      <path transform="translate(168)" d="M0 28H20V100H0ZM-1 9a11 11 0 1 1 22 0a11 11 0 1 1 -22 0Z"/>
+      <path transform="translate(198)" d="M0 0H20V100H0Z"/>
+      <path transform="translate(227)" d="M70 70H20Q20 84 35 84H68L63 100H33Q0 100 0 69V59Q0 27 33 27H37Q70 27 70 59ZM20 56H50Q50 43 36 43H34Q20 43 20 56Z"/>
+      <path fill="#ff5929" transform="translate(313)" d="M3 0H77V16L56 40C72 40 82 51 82 69 82 89 69 100 46 100H0V81H45C55 81 60 77 60 69S55 58 45 58H20V45L42 19H3Z"/>
+      <path fill="#ff5929" transform="translate(404)" d="M42 -1C69 -1 84 13 84 40V60C84 87 69 101 42 101S0 87 0 60V40C0 13 15 -1 42 -1ZM21 62L55 22Q51 18 42 18C28 18 21 25 21 40ZM63 38L29 78Q33 82 42 82C56 82 63 75 63 60Z"/>
+    </symbol>
+</svg>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <a class="home" href="../index.html"><span class="brand-mark"></span>Lootbag</a>
+      <a class="maker" href="https://zeile30.at/" aria-label="Zeile30">by <svg aria-hidden="true"><use href="#zeile30"/></svg></a>
+    </div>
+    <button id="menu" aria-controls="chapters" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H21M3 12H21M3 19H21"/></svg>
+      <span lang="de">Kapitel</span><span lang="en">Chapters</span>
+    </button>
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="query" type="search" autocomplete="off" placeholder="Handbuch durchsuchen" aria-label="Handbuch durchsuchen" aria-controls="chapters">
+      <kbd>/</kbd>
+    </label>
+    <div class="tools">
+      <a href="https://github.com/CodingRuo/lootbag">GitHub ↗</a>
+      <div class="languages">
+        <button data-lang="de" aria-label="Deutsch" aria-pressed="true">DE</button>
+        <button data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <nav id="chapters" aria-label="Kapitel"></nav>
+  <main id="content" tabindex="-1">
+<div data-de="Einstieg" data-en="Getting started">
+<section id="start">
+  <article lang="de">
+    <h1>Erste Schritte mit Lootbag</h1>
+    <p>Vom ersten Asset-Paket bis ins Spielprojekt. Für den Einstieg brauchst du nur einen Ordner mit ein paar Bildern, Sounds oder Modellen. Die Bibliothek funktioniert offline und ohne Konto.</p>
+    <figure>
+      <a href="../lootbag-catalog.png" target="_blank" rel="noopener"><img src="../lootbag-catalog.png" alt="Screenshot in Originalgröße öffnen – Projektordner mit zwölf Geländetexturen" width="1320" height="850" loading="lazy"></a>
+      <figcaption>Links wählst du ein Paket oder Projekt, in der Mitte ein Asset. Rechts siehst du die Vorschau und die Herkunft.</figcaption>
+    </figure>
+    <h2>Lootbag installieren</h2>
+    <ol>
+      <li>Lade die Mac-Beta von der <a href="../index.html">Lootbag-Startseite</a>. Du brauchst einen Mac mit Apple Silicon und macOS 15.4 oder neuer.</li>
+      <li>Öffne die ZIP-Datei und ziehe <strong>Lootbag.app</strong> in den Ordner <strong>Programme</strong>.</li>
+      <li>Starte Lootbag. Oben wechselst du mit <strong>DE</strong> und <strong>EN</strong> die Sprache. Die Website und die App merken sich das getrennt.</li>
+    </ol>
+    <h2>Eine Bibliothek anlegen</h2>
+    <p>Wähle <strong>Standardbibliothek anlegen</strong> für den Ordner <code>~/Lootbag Library</code>. Über <strong>Eigenen Speicherort wählen</strong> kannst du einen leeren Ordner auf einem anderen Laufwerk verwenden.</p>
+    <figure>
+      <a href="shots/start-de.png" target="_blank" rel="noopener"><img src="shots/start-de.png" alt="Screenshot in Originalgröße öffnen – Bibliothek einrichten" width="1280" height="800" loading="lazy"></a>
+      <figcaption>Mit „Bibliothek öffnen“ arbeitest du mit einem vorhandenen lokalen Katalog weiter.</figcaption>
+    </figure>
+    <p>Auf einem zweiten Mac mit einer bestehenden Online-Bibliothek? Starte mit einem leeren lokalen Katalog und <a href="#devices">verbinde das Gerät</a>, bevor du etwas importierst.</p>
+    <h2>Das erste Asset ansehen</h2>
+    <ol>
+      <li>Wähle oben <strong>Paket importieren</strong> und öffne deinen Beispielordner.</li>
+      <li>Klicke auf eine Kachel. Mit der <kbd>Leertaste</kbd> öffnest du die Schnellvorschau.</li>
+      <li>Blättere mit den Pfeiltasten. Schließe die Vorschau mit <kbd>Esc</kbd> und lege das Asset in einen <a href="#projects">Projektordner</a>.</li>
+    </ol>
+    <p>Schon ein Ziel vor Augen? Direkt zu <a href="#godot">Godot</a>, <a href="#unity">Unity</a> oder <a href="#unreal">Unreal Engine</a>.</p>
+  </article>
+  <article lang="en">
+    <h1>Get started with Lootbag</h1>
+    <p>Take a pack from your drive into a game project. Start with a folder of images, sounds or models. Your library works offline without an account.</p>
+    <figure>
+      <a href="../lootbag-catalog-en.png" target="_blank" rel="noopener"><img src="../lootbag-catalog-en.png" alt="Open full-size screenshot of Project folder with twelve terrain textures" width="1320" height="850" loading="lazy"></a>
+      <figcaption>Choose a pack or project on the left and an asset in the middle. The inspector on the right shows its preview and source.</figcaption>
+    </figure>
+    <h2>Install Lootbag</h2>
+    <ol>
+      <li>Download the Mac beta from the <a href="../index.html">Lootbag home page</a>. You need an Apple silicon Mac running macOS 15.4 or later.</li>
+      <li>Open the ZIP and drag <strong>Lootbag.app</strong> into <strong>Applications</strong>.</li>
+      <li>Launch Lootbag. Use <strong>DE</strong> or <strong>EN</strong> at the top to switch languages. The website and app remember separate preferences.</li>
+    </ol>
+    <h2>Create a library</h2>
+    <p>Select <strong>Create default library</strong> to use <code>~/Lootbag Library</code>. To store it on a different drive, select <strong>Choose a location</strong> and pick an empty folder.</p>
+    <figure>
+      <a href="shots/start-en.png" target="_blank" rel="noopener"><img src="shots/start-en.png" alt="Open full-size screenshot of Set up your library" width="1280" height="800" loading="lazy"></a>
+      <figcaption>Use “Open library” to return to an existing local catalog.</figcaption>
+    </figure>
+    <p>Already have a remote library on another Mac? Start with an empty local catalog and <a href="#devices">connect this device</a> before importing anything.</p>
+    <h2>Preview your first asset</h2>
+    <ol>
+      <li>Select <strong>Import pack</strong> at the top and open your sample folder.</li>
+      <li>Click a tile and press <kbd>Space</kbd> to open Quick Look.</li>
+      <li>Browse with the arrow keys. Press <kbd>Esc</kbd> and add the asset to a <a href="#projects">project folder</a>.</li>
+    </ol>
+    <p>Ready to send assets to your game? Jump to <a href="#godot">Godot</a>, <a href="#unity">Unity</a> or <a href="#unreal">Unreal Engine</a>.</p>
+  </article>
+</section>
+<section id="import">
+  <article lang="de">
+    <h1>Pakete importieren oder einbinden</h1>
+    <p>Importiere gekaufte Pakete, wenn Lootbag eine eigene Kopie verwalten soll. Binde einen Ordner ein, wenn du dort zum Beispiel in Blender laufend an Modellen arbeitest.</p>
+    <figure>
+      <a href="shots/import-de.png" target="_blank" rel="noopener"><img src="shots/import-de.png" alt="Screenshot in Originalgröße öffnen – Paket hinzufügen" width="540" height="344" loading="lazy"></a>
+      <figcaption>Der Pfeil neben „Paket importieren“ öffnet die Auswahl für Kopien und externe Quellen.</figcaption>
+    </figure>
+    <h2>Eine Kopie verwalten</h2>
+    <p>Ziehe einen Ordner, eine ZIP-Datei oder ein <code>.unitypackage</code> ins Fenster. Alternativ wählst du <strong>Paket importieren</strong>. Archive brauchen zum Entpacken freien lokalen Speicher. Bei <a href="#s3">S3</a> lässt du den Quellordner bis zum Ende des Uploads unverändert.</p>
+    <p>Bei Unity-Paketen übernimmt Lootbag unterstützte Quelldateien wie FBX, PNG und WAV. Szenen, Prefabs, Skripte und Unity-spezifische Materialzuweisungen musst du in Unity selbst übernehmen.</p>
+    <h2>Originale am bisherigen Ort nutzen</h2>
+    <ol>
+      <li>Öffne den Pfeil neben <strong>Paket importieren</strong>.</li>
+      <li>Wähle unter <strong>Externe Quelle einbinden</strong> den passenden Typ und öffne die Quelle.</li>
+      <li>Lass das Laufwerk erreichbar. Externe Verknüpfungen bleiben auf diesem Gerät und werden nicht synchronisiert.</li>
+    </ol>
+    <h2>Änderungen einlesen</h2>
+    <p>Öffne am Paket <strong>⋯ → Neu einlesen</strong>. Bei einem importierten Paket prüft Lootbag seine verwaltete Kopie. Bei einem verknüpften Ordner prüft es die Originale. Für verknüpfte Unity-Archive steht diese Aktion nicht zur Verfügung.</p>
+    <p>Mit <strong>Ordner beobachten</strong> prüft Lootbag einen eingebundenen Ordner beim Öffnen der Bibliothek und bei der Rückkehr zur App. Behalte Pfad und Dateinamen bei, damit Tags, Rollen und Projektzuordnungen erhalten bleiben. Eine Umbenennung zählt als fehlende und neue Datei.</p>
+  </article>
+  <article lang="en">
+    <h1>Import or link packs</h1>
+    <p>Import a purchased pack to let Lootbag manage a copy. Link a folder when you still edit its contents, for example when exporting models from Blender.</p>
+    <figure>
+      <a href="shots/import-en.png" target="_blank" rel="noopener"><img src="shots/import-en.png" alt="Open full-size screenshot of Add pack" width="540" height="324" loading="lazy"></a>
+      <figcaption>The arrow next to “Import pack” opens the choice between a copy and an external source.</figcaption>
+    </figure>
+    <h2>Keep a managed copy</h2>
+    <p>Drop a folder, ZIP or <code>.unitypackage</code> into the window or choose <strong>Import pack</strong>. Leave enough local space to extract archives. With <a href="#s3">S3</a>, keep the source folder unchanged until the upload finishes.</p>
+    <p>Lootbag reads supported source files such as FBX, PNG and WAV from Unity packages. Use Unity itself for scenes, prefabs, scripts and Unity-specific material assignments.</p>
+    <h2>Use originals in place</h2>
+    <ol>
+      <li>Open the arrow next to <strong>Import pack</strong>.</li>
+      <li>Under <strong>Link external source</strong>, choose the type and open the source.</li>
+      <li>Keep the drive available. External links stay on this device and do not sync.</li>
+    </ol>
+    <h2>Pick up changes</h2>
+    <p>Open <strong>⋯ → Rescan</strong> on the pack. For an imported pack, Lootbag scans the managed copy. For a linked folder, it checks the originals. Rescan is unavailable for linked Unity archives.</p>
+    <p>Enable <strong>Watch folder</strong> to check a linked folder when you open the library or return to Lootbag. Keep the same path and filename to preserve tags, roles and project assignments. Renaming a file counts as one missing file and one new file.</p>
+  </article>
+</section>
+<section id="shortcuts">
+  <article lang="de">
+    <h1>Befehle und Tastenkürzel</h1>
+    <p>Drücke <kbd>⌘ K</kbd> in der Bibliothek. Tippe den Namen eines Assets oder einer Aktion ein. Mit <kbd>&gt;</kbd> am Anfang siehst du nur Befehle.</p>
+    <figure>
+      <a href="shots/palette-de.png" target="_blank" rel="noopener"><img src="shots/palette-de.png" alt="Screenshot in Originalgröße öffnen – Befehlspalette mit der Suche nach Unreal" width="620" height="188" loading="lazy"></a>
+      <figcaption>„Unreal“ findet den Befehl für die Übertragung. Die Vorschau öffnet sich vor dem Kopieren.</figcaption>
+    </figure>
+    <h2>Eine Aktion ausführen</h2>
+    <p>Wähle einen Treffer mit <kbd>↑</kbd> oder <kbd>↓</kbd> und bestätige mit <kbd>Enter</kbd>. Mit <kbd>Esc</kbd> schließt du die Palette. Welche Aktionen zur Verfügung stehen, hängt von deiner Auswahl ab.</p>
+    <h2>Im Katalog arbeiten</h2>
+    <dl>
+      <dt>⌘ F oder /</dt><dd>Suchfeld im Katalog fokussieren.</dd>
+      <dt>Leertaste</dt><dd>Ausgewähltes Asset in der Schnellvorschau öffnen.</dd>
+      <dt>← und →</dt><dd>In der Schnellvorschau zum vorigen oder nächsten Asset wechseln.</dd>
+      <dt>⇧ Leertaste</dt><dd>Ausgewählten Sound anhören.</dd>
+    </dl>
+    <p>Unter Windows ersetzt <kbd>Strg</kbd> die Befehlstaste für Suche und Palette. Hier im Handbuch führt <kbd>/</kbd> zur Kapitelsuche.</p>
+  </article>
+  <article lang="en">
+    <h1>Commands and shortcuts</h1>
+    <p>Press <kbd>⌘ K</kbd> in the library. Type an asset name or action. Start with <kbd>&gt;</kbd> to see commands only.</p>
+    <figure>
+      <a href="shots/palette-en.png" target="_blank" rel="noopener"><img src="shots/palette-en.png" alt="Open full-size screenshot of Command palette with a search for Unreal" width="620" height="147" loading="lazy"></a>
+      <figcaption>“Unreal” finds the transfer command. You can review changes before copying anything.</figcaption>
+    </figure>
+    <h2>Run a command</h2>
+    <p>Choose a result with <kbd>↑</kbd> or <kbd>↓</kbd> and press <kbd>Enter</kbd>. Use <kbd>Esc</kbd> to close the palette. Available actions depend on your selection.</p>
+    <h2>Browse the catalog</h2>
+    <dl>
+      <dt>⌘ F or /</dt><dd>Focus catalog search.</dd>
+      <dt>Space</dt><dd>Open the selected asset in Quick Look.</dd>
+      <dt>← and →</dt><dd>Move to the previous or next asset in Quick Look.</dd>
+      <dt>Shift Space</dt><dd>Listen to the selected sound.</dd>
+    </dl>
+    <p>On Windows, use <kbd>Ctrl</kbd> in place of Command for search and the palette. In this guide, <kbd>/</kbd> goes to chapter search.</p>
+  </article>
+</section>
+</div>
+<div data-de="Bibliothek" data-en="Library">
+<section id="search">
+  <article lang="de">
+    <h1>Suche und Filter</h1>
+    <p>Drücke <kbd>/</kbd> und tippe <code>barr nuk</code>. So findest du auch <code>SM_Prop_Barrel_Nuke_01</code>. Jedes Wort darf ein Wortanfang sein. Alle Suchwörter müssen vorkommen.</p>
+    <figure>
+      <a href="shots/find-de.png" target="_blank" rel="noopener"><img src="shots/find-de.png" alt="Screenshot in Originalgröße öffnen – Suche nach Alpine" width="1280" height="1060" loading="lazy"></a>
+      <figcaption>Der Suchbegriff „Alpine“ grenzt zwölf Bilder auf einen Treffer ein.</figcaption>
+    </figure>
+    <h2>Treffer eingrenzen</h2>
+    <p>Die Suche berücksichtigt auch Dateinamen, Ordner, Pakete und Tags. Mit Satzzeichen wie in <code>A001.wav</code> suchst du nach genau dieser Zeichenfolge. Wähle links einen Asset-Typ und unter <strong>Filter</strong> zum Beispiel ein Format. Entferne einen aktiven Filter über sein ×.</p>
+    <h2>Eine Auswahl wiederfinden</h2>
+    <p>Wähle <strong>Suche speichern</strong> und vergib einen Namen. Derselbe Name ersetzt die bisherige Suche. Unter <strong>Gespeicherte Suchen</strong> rufst du Text und Filter wieder auf. Für einzelne Dateien reicht der Stern bei der Vorschau. Sie erscheinen unter <strong>Favoriten</strong>.</p>
+    <h2>Tags und Duplikate prüfen</h2>
+    <p>Klicke in den Eigenschaften auf einen automatisch erkannten Tag, um ihn als eigenen Tag zu übernehmen. Die Vorschläge kommen aus Pfaden und Dateinamen.</p>
+    <p>Unter <strong>Filter → Duplikate</strong> findest du Dateien mit identischem Inhalt. Öffne <strong>Herkunft</strong> und vergleiche die Pakete und Lizenzen. Die Prüfung läuft im Hintergrund und löscht keine Dateien.</p>
+  </article>
+  <article lang="en">
+    <h1>Search and filters</h1>
+    <p>Press <kbd>/</kbd> and enter <code>barr nuk</code> to find <code>SM_Prop_Barrel_Nuke_01</code>. Each word can be a prefix. All the words must match.</p>
+    <figure>
+      <a href="shots/find-en.png" target="_blank" rel="noopener"><img src="shots/find-en.png" alt="Open full-size screenshot of Search for Alpine" width="1280" height="1060" loading="lazy"></a>
+      <figcaption>Searching for “Alpine” narrows twelve images down to one match.</figcaption>
+    </figure>
+    <h2>Narrow the results</h2>
+    <p>Search also checks filenames, folders, packs and tags. Punctuation as in <code>A001.wav</code> searches for that literal sequence. Pick an asset type on the left and narrow it down by format under <strong>Filters</strong>. Click × on an active filter to remove it.</p>
+    <h2>Return to a selection</h2>
+    <p>Choose <strong>Save search</strong> and give it a name. Reusing the name replaces the previous search. Open <strong>Saved searches</strong> to restore its text and filters. To keep a single asset handy, click the star next to its preview. Find it under <strong>Favorites</strong>.</p>
+    <h2>Check tags and duplicates</h2>
+    <p>Click a suggested tag in Properties to add it to your tags. Suggestions come from filenames and folder paths.</p>
+    <p>Use <strong>Filters → Duplicates</strong> to find files with identical contents. Open <strong>Source</strong> to compare their packs and licenses. The background check never deletes files.</p>
+  </article>
+</section>
+<section id="preview">
+  <article lang="de">
+    <h1>Bilder, Sprites und Audio</h1>
+    <p>Wähle eine Kachel für die Vorschau rechts oder öffne sie mit der <kbd>Leertaste</kbd> in einem größeren Fenster. Die Vorschau lässt das Original unverändert.</p>
+    <h2>Ein Spritesheet abspielen</h2>
+    <ol>
+      <li>Wähle ein Bild und prüfe mit <strong>100 %</strong> und <strong>Pixelansicht</strong> die Kanten. Das Schachbrett zeigt transparente Stellen.</li>
+      <li>Öffne <strong>Spritesheet-Rasteranimation</strong>. Für ein Blatt mit 4 Spalten und 2 Zeilen stellst du zuerst dieses Raster ein.</li>
+      <li>Passe Außenränder und Zellabstände an, bis jeder Frame sauber im Raster sitzt. Stelle die Bildrate ein und spiele die Folge ab.</li>
+      <li>Wähle <strong>Atlas exportieren</strong> für ein regelmäßiges Raster oder <strong>Gepackten Atlas exportieren</strong> für platzsparend angeordnete Frames. Die Datei <code>sprite.json</code> beschreibt die Positionen.</li>
+    </ol>
+    <h2>Einen Loop probehören</h2>
+    <p>Wähle einen Sound. Springe mit dem Regler oder per Klick in die Wellenform an die gewünschte Stelle. Öffne <strong>Loop-Vorschau</strong>, gib Anfang und Ende in Sekunden ein und wähle <strong>Bereich wiederholen</strong>. Verschiebe das Ende, bis der Übergang passt.</p>
+    <figure>
+      <a href="shots/sound-de.png" target="_blank" rel="noopener"><img src="shots/sound-de.png" alt="Screenshot in Originalgröße öffnen – Wellenform mit Eingabefeldern für den Loop" width="1008" height="734" loading="lazy"></a>
+      <figcaption>Ein Ausschnitt von 0,4 bis 2,8 Sekunden. Die Wiederholung gilt für die Vorschau.</figcaption>
+    </figure>
+    <p>Fehlen Sounds im Suchergebnis, entferne zunächst Filter für Länge oder Kanäle. Für manche Dateien liegen noch keine Messwerte vor.</p>
+  </article>
+  <article lang="en">
+    <h1>Images, sprites and audio</h1>
+    <p>Choose a tile to preview it on the right or press <kbd>Space</kbd> for a larger view. The preview leaves the original intact.</p>
+    <h2>Play a sprite sheet</h2>
+    <ol>
+      <li>Select an image and check its edges at <strong>100%</strong> with <strong>Pixel view</strong>. The checkerboard shows transparency.</li>
+      <li>Open <strong>Sprite sheet grid animation</strong>. For a sheet with 4 columns and 2 rows, enter those dimensions first.</li>
+      <li>Adjust outer margins and cell gaps until the grid lines up with each frame. Set the frame rate and play the sequence.</li>
+      <li>Use <strong>Export atlas</strong> for a regular grid or <strong>Export packed atlas</strong> to fit the frames more closely together. The <code>sprite.json</code> file records their positions.</li>
+    </ol>
+    <h2>Audition a loop</h2>
+    <p>Choose a sound. Use the slider or click the waveform to seek. Open <strong>Loop preview</strong>, enter the start and end in seconds and click <strong>Loop selection</strong>. Adjust the end until the transition sounds right.</p>
+    <figure>
+      <a href="shots/sound-en.png" target="_blank" rel="noopener"><img src="shots/sound-en.png" alt="Open full-size screenshot of Waveform with loop controls" width="1008" height="734" loading="lazy"></a>
+      <figcaption>A selection from 0.4 to 2.8 seconds. Looping only affects the preview.</figcaption>
+    </figure>
+    <p>Missing a sound in search results? Clear filters for duration or channels first. Some files may still lack measurements.</p>
+  </article>
+</section>
+<section id="models">
+  <article lang="de">
+    <h1>3D-Modelle und Materialien</h1>
+    <p>Öffne ein FBX-, OBJ-, GLB- oder glTF-Modell in der Schnellvorschau. Ziehe zum Drehen, zoome mit dem Mausrad und verschiebe die Ansicht mit den Pfeiltasten.</p>
+    <figure>
+      <a href="shots/model-de.png" target="_blank" rel="noopener"><img src="shots/model-de.png" alt="Screenshot in Originalgröße öffnen – 3D-Vorschau des Modells Relay" width="1008" height="734" loading="lazy"></a>
+      <figcaption>Das Testmodell Relay nach dem Reimport mit vier Materialplätzen und der neuen türkisfarbenen Textur.</figcaption>
+    </figure>
+    <h2>Texturen beim Modell halten</h2>
+    <p>Importiere den gemeinsamen übergeordneten Ordner. Lass die relativen Pfade so, wie sie das Modell erwartet. Bei OBJ beschreibt die MTL-Datei die Materialien. Eine glTF-Datei kann externe Puffer und Bilder referenzieren.</p>
+    <pre><code>Dock/
+  Dock.obj
+  Dock.mtl
+  Copper_Color.png
+  Slate_Color.png</code></pre>
+    <p>Wähle unter <strong>Materialien</strong> ein erkanntes Set, um die Texturen zusammen auf einer Kugel zu beurteilen. Kontrolliere beim Modell selbst auch die Rückseite. Eine Blender-Datei zeigt nur ein unterstütztes eingebettetes Vorschaubild.</p>
+    <h2>Eine geänderte Textur prüfen</h2>
+    <ol>
+      <li>Ersetze im verknüpften Ordner eine Textur durch eine deutlich erkennbare Variante gleichen Namens. Sichere das Original vorher.</li>
+      <li>Wähle im Paket <strong>⋯ → Neu einlesen</strong>. Öffne die Vorschau erneut.</li>
+      <li>Prüfe die <a href="#changes">Übertragungsvorschau</a>. Fehlt eine Textur, korrigiere den Verweis im Ausgangsmodell und lies das Paket erneut ein.</li>
+    </ol>
+    <p>Kontrolliere im Ziel-Editor das Material am Mesh. Eigene Shader und Beleuchtung können die Darstellung verändern.</p>
+  </article>
+  <article lang="en">
+    <h1>3D models and materials</h1>
+    <p>Open an FBX, OBJ, GLB or glTF model in Quick Look. Drag to rotate, scroll to zoom and use the arrow keys to pan.</p>
+    <figure>
+      <a href="shots/model-en.png" target="_blank" rel="noopener"><img src="shots/model-en.png" alt="Open full-size screenshot of 3D preview of the Relay model" width="1008" height="734" loading="lazy"></a>
+      <figcaption>The Relay test model after reimport with four material slots and the new teal texture.</figcaption>
+    </figure>
+    <h2>Keep textures with the model</h2>
+    <p>Import the common parent folder. Keep the relative paths the model expects. For OBJ, the MTL file describes the materials. A glTF file can reference external buffers and images.</p>
+    <pre><code>Dock/
+  Dock.obj
+  Dock.mtl
+  Copper_Color.png
+  Slate_Color.png</code></pre>
+    <p>Select a detected set under <strong>Materials</strong> to inspect the textures together on a sphere. Check the back of the model too. Blender files only show a supported embedded thumbnail.</p>
+    <h2>Check an edited texture</h2>
+    <ol>
+      <li>Back up a texture in the linked folder and replace it with a visibly different version using the same name.</li>
+      <li>Choose <strong>⋯ → Rescan</strong> on the pack. Open the preview again.</li>
+      <li>Check the <a href="#changes">transfer preview</a>. If a texture is missing, fix the reference in the source model and rescan the pack.</li>
+    </ol>
+    <p>Check the material on the mesh in the target editor. Custom shaders and lighting can affect its appearance.</p>
+  </article>
+</section>
+<section id="credits">
+  <article lang="de">
+    <h1>Paketinfos und Lizenzen</h1>
+    <p>Trage die Herkunft einmal pro Paket ein. Beim Projektexport sammelt Lootbag diese Angaben für die verwendeten Pakete in <code>CREDITS.md</code>.</p>
+    <h2>Die Quelle festhalten</h2>
+    <ol>
+      <li>Öffne <strong>⋯ → Paketinfo bearbeiten</strong> am Paket oder wähle beim Asset <strong>Herkunft</strong>.</li>
+      <li>Ergänze Shop, Link, Urheber und Lizenz aus der Originalquelle. Halte den verlangten Wortlaut für die Namensnennung in den Notizen fest.</li>
+      <li>Ergänze bei Bedarf Kaufdatum und Version. Wähle <strong>Speichern</strong>.</li>
+    </ol>
+    <figure>
+      <a href="shots/pack-de.png" target="_blank" rel="noopener"><img src="shots/pack-de.png" alt="Screenshot in Originalgröße öffnen – Paketinfo mit Lizenz und Urheber" width="480" height="682" loading="lazy"></a>
+      <figcaption>Beispiel für ein Paket mit hinterlegtem Urheber und einer Lizenz.</figcaption>
+    </figure>
+    <h2>Credits vor der Veröffentlichung prüfen</h2>
+    <p>Vergleiche <code>CREDITS.md</code> mit den Vorgaben der einzelnen Pakete. Ergänze fehlende Hinweise und erforderliche Lizenzdateien im Spiel. Die App-Sprache bestimmt die Bezeichnungen beim Export. Deine Einträge bleiben im Original.</p>
+  </article>
+  <article lang="en">
+    <h1>Pack details and licenses</h1>
+    <p>Record the source once per pack. When you export a project, Lootbag collects the details for the packs it uses in <code>CREDITS.md</code>.</p>
+    <h2>Record the source</h2>
+    <ol>
+      <li>Open <strong>⋯ → Edit pack details</strong> on the pack or select <strong>Source</strong> on an asset.</li>
+      <li>Enter the store, link, creator and license from the original source. Record any required attribution wording in Notes.</li>
+      <li>Add a purchase date and version if useful. Choose <strong>Save</strong>.</li>
+    </ol>
+    <figure>
+      <a href="shots/pack-en.png" target="_blank" rel="noopener"><img src="shots/pack-en.png" alt="Open full-size screenshot of Pack details with license and creator" width="480" height="682" loading="lazy"></a>
+      <figcaption>A sample pack with its creator and license recorded.</figcaption>
+    </figure>
+    <h2>Review credits before release</h2>
+    <p>Compare <code>CREDITS.md</code> with each pack’s terms. Include missing notices and required license files in your game. Export labels follow the app language. Your entries stay as you wrote them.</p>
+  </article>
+</section>
+</div>
+<div data-de="Projekte und Engines" data-en="Projects and engines">
+<section id="projects">
+  <article lang="de">
+    <h1>Projektordner und Export</h1>
+    <p>Ein Projektordner sammelt Verweise auf Assets aus beliebigen Paketen. Ein Sound kann so in zwei Spielen vorkommen und in jedem eine andere Rolle haben.</p>
+    <figure>
+      <a href="shots/folder-de.png" target="_blank" rel="noopener"><img src="shots/folder-de.png" alt="Screenshot in Originalgröße öffnen – Projektordner anlegen" width="480" height="314" loading="lazy"></a>
+      <figcaption>Mit einem übergeordneten Ordner legst du etwa einen Bereich für die Effekte eines Spiels an.</figcaption>
+    </figure>
+    <h2>Assets zusammenstellen</h2>
+    <ol>
+      <li>Klicke neben <strong>Projektordner</strong> auf <strong>+</strong>, gib einen Namen ein und wähle <strong>Ordner anlegen</strong>.</li>
+      <li>Wähle ein Asset und nutze <strong>Zum Projekt …</strong>. Alternativ ziehst du es auf den Ordner.</li>
+      <li>Öffne rechts <strong>Eigenschaften → Projektordner</strong>. Vergib eine Rolle wie „Tür öffnen“ und wähle bei mehreren Formaten die gewünschte Variante.</li>
+    </ol>
+    <h2>Eine Kopie übergeben</h2>
+    <p>Wähle den Projektordner und <strong>Projekt exportieren …</strong>. Gib einen Zielordner außerhalb deiner Bibliothek und Quellen an. Prüfe fehlende Dateien, Texturersatz und Lizenzangaben vor der Bestätigung.</p>
+    <p>Der Export erzeugt einen neuen Unterordner mit den Dateien, <code>manifest.json</code> und <a href="#credits"><code>CREDITS.md</code></a>. Existiert der Unterordner schon, wähle ein neues Ziel.</p>
+    <h2>Ein Spiel laufend aktualisieren</h2>
+    <p>Wähle <a href="#godot">Godot</a>, <a href="#unity">Unity</a> oder <a href="#unreal">Unreal</a> im Projektordner. Lootbag merkt sich je Engine ein Ziel auf diesem Gerät. Jede Übertragung startest und bestätigst du selbst.</p>
+  </article>
+  <article lang="en">
+    <h1>Project folders and export</h1>
+    <p>A project folder collects links to assets from any pack. A sound can belong to two games and have a different role in each.</p>
+    <figure>
+      <a href="shots/folder-en.png" target="_blank" rel="noopener"><img src="shots/folder-en.png" alt="Open full-size screenshot of Create project folder" width="480" height="314" loading="lazy"></a>
+      <figcaption>Choose a parent folder to keep a game’s effects together inside its project.</figcaption>
+    </figure>
+    <h2>Collect assets</h2>
+    <ol>
+      <li>Click <strong>+</strong> next to <strong>Project folders</strong>, enter a name and choose <strong>Create folder</strong>.</li>
+      <li>Select an asset and use <strong>Add to project…</strong> or drag it to the folder.</li>
+      <li>On the right, open <strong>Properties → Project folders</strong>. Enter a role such as “Door opening” and pick the variant to use if several formats are available.</li>
+    </ol>
+    <h2>Hand off a copy</h2>
+    <p>Choose the project folder and <strong>Export project…</strong>. Select a destination outside the library and its sources. Review missing files, texture substitutions and license details before confirming.</p>
+    <p>The export creates a new subfolder with the files, <code>manifest.json</code> and <a href="#credits"><code>CREDITS.md</code></a>. If the subfolder already exists, choose another destination.</p>
+    <h2>Keep a game updated</h2>
+    <p>Choose <a href="#godot">Godot</a>, <a href="#unity">Unity</a> or <a href="#unreal">Unreal</a> in the project folder. Lootbag remembers one destination per engine on this device. You start and confirm each transfer.</p>
+  </article>
+</section>
+<section id="changes">
+  <article lang="de">
+    <h1>Übertragung und Konflikte</h1>
+    <p>Übertrage Dateien von Lootbag ins Spiel. Änderungen im Spiel fließen nicht zurück. Sichere den Projektstand vor der ersten Übertragung, etwa mit deiner Versionsverwaltung.</p>
+    <h2>Die Vorschau lesen</h2>
+    <p>Die Auswahl umfasst den gesamten Projektordner mit Unterordnern und Varianten, auch wenn ein Suchfilter aktiv ist. Welches Ziel du wählst, kannst du vor dem ersten Schreibzugriff prüfen.</p>
+    <dl>
+      <dt>Neu oder geändert</dt><dd>Lootbag kopiert die Datei, wenn das Ziel frei ist oder der letzten Übertragung entspricht.</dd>
+      <dt>Unverändert</dt><dd>Die Datei und ihr Zeitstempel bleiben gleich.</dd>
+      <dt>Konflikt</dt><dd>Eine fremde, lokal geänderte oder gelöschte Datei bleibt geschützt. Das kann alle Begleitdateien eines Modells betreffen.</dd>
+      <dt>Übersprungen</dt><dd>Prüfe Quelle, Variante, Format und Texturpfade. Vorhandene Kopien bleiben im Spiel.</dd>
+    </dl>
+    <h2>Eine Änderung nachziehen</h2>
+    <ol>
+      <li>Bei externen Ordnern zuerst im Paket <strong>⋯ → Neu einlesen</strong> wählen. Öffne wieder dieselbe Engine im Projektordner.</li>
+      <li>Lade fehlende Dateien bei Bedarf mit <strong>Aus S3 laden</strong>. Vergleiche bei Konflikten Quelle, Spiel und die letzte gesicherte Version. Sichere lokale Änderungen, bevor du den zuletzt übertragenen Stand wiederherstellst.</li>
+      <li>Klicke auf <strong>Erneut prüfen</strong> und kontrolliere <strong>Änderungen</strong> und <strong>Übersprungen</strong>. Bestätige mit <strong>Änderungen übertragen</strong>. Prüfe den Reimport im Editor.</li>
+    </ol>
+    <p><strong>Trennen</strong> vergisst das Ziel und den letzten Abgleich. Alle Dateien bleiben im Spiel. Beim erneuten Verbinden können vorhandene Dateien als Konflikt erscheinen. Bei unvollständiger Übertragung prüfe auch die bisherigen Credits.</p>
+    <h2>Unterstützte Formate</h2>
+    <p>Alle drei Ziele nehmen PNG, JPEG, TGA, WAV, OGG, MP3, FBX, OBJ, TTF und OTF an. Godot zusätzlich WebP, GLB und glTF, Unity zusätzlich PSD, Unreal zusätzlich PSD, GLB, glTF und FLAC. Die aktiven Importer im Editor bestimmen, was er davon verarbeiten kann.</p>
+  </article>
+  <article lang="en">
+    <h1>Transfers and conflicts</h1>
+    <p>Files travel from Lootbag to your game. Edits in the game stay there. Save a clean project revision before the first transfer, for example in version control.</p>
+    <h2>Read the preview</h2>
+    <p>The preview covers the whole project folder, including subfolders and chosen variants, even with search filters active. Review the destination before any files are written.</p>
+    <dl>
+      <dt>New or changed</dt><dd>Lootbag copies the file when the destination is free or matches the last transfer.</dd>
+      <dt>Unchanged</dt><dd>The file and its timestamp stay the same.</dd>
+      <dt>Conflict</dt><dd>Foreign files, local edits and local deletions stay protected. A conflict can protect the whole model and its companion files.</dd>
+      <dt>Skipped</dt><dd>Check the source, variant, format and texture paths. Existing copies stay in the game.</dd>
+    </dl>
+    <h2>Apply an update</h2>
+    <ol>
+      <li>For external folders, first choose <strong>⋯ → Rescan</strong> on the pack. Open the same engine again in the project folder.</li>
+      <li>Use <strong>Download from S3</strong> for missing files. For conflicts, compare the source, game and last saved revision. Back up your local work before restoring the last transferred version.</li>
+      <li>Choose <strong>Check again</strong> and review <strong>Changes</strong> and <strong>Skipped</strong>. Confirm with <strong>Apply changes</strong>. Check the reimport in the editor.</li>
+    </ol>
+    <p><strong>Disconnect</strong> forgets the destination and transfer history. Files remain in the game. Existing files can appear as conflicts if you reconnect. Review existing credits after a partial transfer.</p>
+    <h2>Supported formats</h2>
+    <p>All three destinations accept PNG, JPEG, TGA, WAV, OGG, MP3, FBX, OBJ, TTF and OTF. Godot also accepts WebP, GLB and glTF. Unity also accepts PSD. Unreal also accepts PSD, GLB, glTF and FLAC. The editor’s enabled importers determine which files it can read.</p>
+  </article>
+</section>
+<section id="godot">
+  <article lang="de">
+    <h1>Godot</h1>
+    <p>Wähle die Datei <code>project.godot</code> deines Spiels. Der Zielordner in Godot ist <code>res://assets/lootbag/</code>.</p>
+    <h2>Zum ersten Mal übertragen</h2>
+    <ol>
+      <li>Öffne den <a href="#projects">Projektordner</a> in Lootbag. Drücke <kbd>⌘ K</kbd> und wähle <strong>An Godot senden</strong>.</li>
+      <li>Öffne <code>project.godot</code>. Prüfe Modelle und Texturen in der Liste und wähle <strong>Änderungen übertragen</strong>.</li>
+      <li>Wechsle zu Godot und warte den Dateiscan ab. Öffne das Modell im Dateisystem und prüfe die Materialien an den einzelnen Mesh-Flächen.</li>
+    </ol>
+    <figure>
+      <a href="shots/godot-de.png" target="_blank" rel="noopener"><img src="shots/godot-de.png" alt="Screenshot in Originalgröße öffnen – Änderungen für Godot" width="660" height="538" loading="lazy"></a>
+      <figcaption>Beim zweiten Durchlauf ändern sich zwei Modelle und eine Textur. Sieben Dateien bleiben gleich.</figcaption>
+    </figure>
+    <h2>Reimport prüfen</h2>
+    <p>Exportiere das geänderte Modell unter demselben Namen in den verknüpften Quellordner. Wähle <strong>Neu einlesen</strong> am Paket und <a href="#changes">übertrage die Änderungen</a>. Kehre zu Godot zurück und prüfe eine bereits platzierte Instanz. Bleibt die alte Fassung sichtbar, wähle die Datei im Dateisystem und nutze <strong>Reimport</strong> im Importbereich.</p>
+    <p>Godot verwaltet UIDs, Importoptionen und <code>.godot/</code>. Im Test mit Godot 4.7.2 behielten beide Modelle ihre UIDs. Die geänderte Textur wurde mit 512 × 512 Pixeln eingelesen.</p>
+  </article>
+  <article lang="en">
+    <h1>Godot</h1>
+    <p>Pick your game’s <code>project.godot</code> file. The destination in Godot is <code>res://assets/lootbag/</code>.</p>
+    <h2>Send files for the first time</h2>
+    <ol>
+      <li>Open your <a href="#projects">project folder</a> in Lootbag. Press <kbd>⌘ K</kbd> and choose <strong>Send to Godot</strong>.</li>
+      <li>Open <code>project.godot</code>. Review the models and textures in the list and choose <strong>Apply changes</strong>.</li>
+      <li>Return to Godot and wait for its filesystem scan. Open the model in FileSystem and inspect the materials on its mesh surfaces.</li>
+    </ol>
+    <figure>
+      <a href="shots/godot-en.png" target="_blank" rel="noopener"><img src="shots/godot-en.png" alt="Open full-size screenshot of Changes for Godot" width="660" height="538" loading="lazy"></a>
+      <figcaption>The second pass updates two models and one texture. Seven files stay the same.</figcaption>
+    </figure>
+    <h2>Check the reimport</h2>
+    <p>Export the updated model with the same name into the linked source folder. Choose <strong>Rescan</strong> on the pack and <a href="#changes">apply the changes</a>. Return to Godot and check an existing instance. If you still see the old version, select the file in FileSystem and choose <strong>Reimport</strong> in the Import dock.</p>
+    <p>Godot manages UIDs, import settings and <code>.godot/</code>. In our Godot 4.7.2 test both models kept their UIDs. The edited texture loaded at 512 × 512 pixels.</p>
+  </article>
+</section>
+<section id="unity">
+  <article lang="de">
+    <h1>Unity</h1>
+    <p>Wähle den Stammordner des Unity-Projekts mit <code>Assets</code> und <code>ProjectSettings/ProjectVersion.txt</code>. Lootbag schreibt nach <code>Assets/Lootbag/</code>.</p>
+    <h2>Quelldateien importieren</h2>
+    <ol>
+      <li>Bei einem <code>.unitypackage</code> zuerst das <a href="#import">Paket hinzufügen</a>. Ordne die gewünschten Modelle und Bilder einem <a href="#projects">Projektordner</a> zu. Für fertige Prefabs und Szenen brauchst du den Unity-Paketimport.</li>
+      <li>Öffne mit <kbd>⌘ K</kbd> den Befehl <strong>An Unity senden</strong>. Wähle den Stammordner, prüfe die Dateien und klicke auf <strong>Änderungen übertragen</strong>.</li>
+      <li>Wechsle zu Unity. Öffne im Project-Fenster <code>Assets/Lootbag</code>. Prüfe die Materialplätze am Renderer und die zugeordneten Texturen.</li>
+    </ol>
+    <figure>
+      <a href="shots/unity-de.png" target="_blank" rel="noopener"><img src="shots/unity-de.png" alt="Screenshot in Originalgröße öffnen – Änderungen für Unity" width="660" height="538" loading="lazy"></a>
+      <figcaption>Bei einer Änderung am Modell listet Lootbag auch die zugehörigen Texturen auf.</figcaption>
+    </figure>
+    <h2>Reimport prüfen</h2>
+    <p>Lies die verknüpfte Quelle nach einer Änderung mit <strong>Neu einlesen</strong> ein. Nutze dasselbe Ziel und <a href="#changes">übertrage die Änderungen</a>. Wähle in Unity bei Bedarf <strong>Assets → Refresh</strong>. Kontrolliere am vorhandenen Objekt, ob das Mesh und die geänderte Textur angekommen sind.</p>
+    <p>Belasse die <code>.meta</code>-Dateien bei Unity. Im Test mit Unity 6000.7.0f1 blieben die GUIDs von Modellen und Texturen sowie die Markierung in den Importeinstellungen erhalten.</p>
+  </article>
+  <article lang="en">
+    <h1>Unity</h1>
+    <p>Choose the Unity project root containing <code>Assets</code> and <code>ProjectSettings/ProjectVersion.txt</code>. Lootbag writes to <code>Assets/Lootbag/</code>.</p>
+    <h2>Import source files</h2>
+    <ol>
+      <li>For a <code>.unitypackage</code>, <a href="#import">add the pack</a> first. Assign the models and images you want to a <a href="#projects">project folder</a>. Use Unity’s own package import for complete prefabs and scenes.</li>
+      <li>Press <kbd>⌘ K</kbd> and choose <strong>Send to Unity</strong>. Select the root folder, review the files and click <strong>Apply changes</strong>.</li>
+      <li>Return to Unity. Open <code>Assets/Lootbag</code> in the Project window. Check the renderer’s material slots and assigned textures.</li>
+    </ol>
+    <figure>
+      <a href="shots/unity-en.png" target="_blank" rel="noopener"><img src="shots/unity-en.png" alt="Open full-size screenshot of Changes for Unity" width="660" height="538" loading="lazy"></a>
+      <figcaption>When the model changes, Lootbag also lists the textures it uses.</figcaption>
+    </figure>
+    <h2>Check the reimport</h2>
+    <p>Use <strong>Rescan</strong> on the linked pack after editing a source. Keep the same destination and <a href="#changes">apply the changes</a>. In Unity, choose <strong>Assets → Refresh</strong> if needed. Inspect an existing object for the new mesh and texture.</p>
+    <p>Let Unity manage its <code>.meta</code> files. In our Unity 6000.7.0f1 test the model and texture GUIDs and the marker in the import settings survived reimport.</p>
+  </article>
+</section>
+<section id="unreal">
+  <article lang="de">
+    <h1>Unreal Engine</h1>
+    <p>Wähle die <code>.uproject</code>-Datei neben dem Ordner <code>Content</code>. Die Quelldateien landen in <code>Content/Lootbag/</code>. Im Content Browser entspricht das <code>/Game/Lootbag</code>.</p>
+    <h2>Im Editor importieren</h2>
+    <ol>
+      <li>Öffne den <a href="#projects">Projektordner</a> in Lootbag und suche mit <kbd>⌘ K</kbd> nach <strong>An Unreal senden</strong>.</li>
+      <li>Wähle die <code>.uproject</code>-Datei. Prüfe die Zielnamen und wähle <strong>Änderungen übertragen</strong>. Lootbag ersetzt Sonderzeichen durch Unterstriche und löst Namenskollisionen mit Nummern auf.</li>
+      <li>Bestätige die Importaufforderung in Unreal. Ohne automatischen Import wählst du im Content Browser den Zielordner und importierst die übertragenen Quelldateien dort. Prüfe Materialien und Texturen und speichere die Assets.</li>
+    </ol>
+    <figure>
+      <a href="shots/unreal-de.png" target="_blank" rel="noopener"><img src="shots/unreal-de.png" alt="Screenshot in Originalgröße öffnen – Änderungen für Unreal" width="660" height="538" loading="lazy"></a>
+      <figcaption>Drei geänderte Quelldateien in Content/Lootbag. Unreal verwaltet die .uasset-Dateien selbst.</figcaption>
+    </figure>
+    <h2>Reimport prüfen</h2>
+    <p>Lies das verknüpfte Paket mit <strong>Neu einlesen</strong> ein und <a href="#changes">übertrage die Änderungen</a>. Mit <strong>Auto Reimport</strong> erkennt Unreal Änderungen im überwachten Content-Ordner. Andernfalls wähle am vorhandenen Asset im Content Browser <strong>Reimport</strong>. Kontrolliere bei Bedarf den hinterlegten Quellpfad.</p>
+    <p>Öffne das Static Mesh und prüfe die Materialplätze. Im Test mit Unreal 5.9 blieben alle sechs Texturzuordnungen nach dem Neustart erhalten. Bei Nanite kann die Dreieckszahl des Ersatz-Meshs von der Quelle abweichen.</p>
+  </article>
+  <article lang="en">
+    <h1>Unreal Engine</h1>
+    <p>Choose the <code>.uproject</code> file next to the <code>Content</code> folder. Source files go to <code>Content/Lootbag/</code>, which appears as <code>/Game/Lootbag</code> in the Content Browser.</p>
+    <h2>Import in the editor</h2>
+    <ol>
+      <li>Open your <a href="#projects">project folder</a> in Lootbag and press <kbd>⌘ K</kbd> to find <strong>Send to Unreal</strong>.</li>
+      <li>Choose the <code>.uproject</code> file. Review destination names and choose <strong>Apply changes</strong>. Lootbag replaces special characters with underscores and numbers conflicting names.</li>
+      <li>Confirm Unreal’s import prompt. If automatic import is off, select the destination in the Content Browser and import the transferred source files there. Check materials and textures and save the assets.</li>
+    </ol>
+    <figure>
+      <a href="shots/unreal-en.png" target="_blank" rel="noopener"><img src="shots/unreal-en.png" alt="Open full-size screenshot of Changes for Unreal" width="660" height="538" loading="lazy"></a>
+      <figcaption>Three changed source files in Content/Lootbag. Unreal manages its own .uasset files.</figcaption>
+    </figure>
+    <h2>Check the reimport</h2>
+    <p>Use <strong>Rescan</strong> on the linked pack and <a href="#changes">apply the changes</a>. With <strong>Auto Reimport</strong> enabled, Unreal picks up edits in the monitored Content folder. Otherwise, choose <strong>Reimport</strong> on the existing asset in the Content Browser. Check the saved source path if necessary.</p>
+    <p>Open the Static Mesh and check its material slots. In our Unreal 5.9 test all six texture assignments survived a restart. With Nanite enabled, the fallback mesh can show a different triangle count from the source.</p>
+  </article>
+</section>
+</div>
+<div data-de="Speicher und Geräte" data-en="Storage and devices">
+<section id="s3">
+  <article lang="de">
+    <h1>S3 einrichten</h1>
+    <p>Ohne Einrichtung liegt alles lokal. Mit S3 ist dein privater Bucket der primäre Speicher für importierte Dateien. Du kannst den Katalog dort oder auf einem <a href="#server">eigenen Sync-Server</a> führen.</p>
+    <h2>Vor dem Verbinden</h2>
+    <p>Sichere deine Bibliothek. Verwende für die erste Einrichtung einen eigenen, leeren, privaten Bucket. Entscheide jetzt, ob du den Server mitnutzt. Das Speicherziel oder den Katalogmodus kannst du in dieser Bibliothek später nicht wechseln.</p>
+    <p>Ein bestehender Bucket gehört bereits zu einem anderen Gerät? Folge der <a href="#devices">Anleitung für weitere Geräte</a>. Externe Verknüpfungen bleiben immer lokal.</p>
+    <h2>Den Bucket verbinden</h2>
+    <ol>
+      <li>Öffne unten <strong>Speicher &amp; Geräte</strong> und aktiviere <strong>S3 als primären Speicher verwenden</strong>.</li>
+      <li>Trage den HTTPS-Endpunkt ohne Pfad, Bucket-Namen und Region ein. Aktiviere <strong>Bucket als Subdomain verwenden</strong> nur nach Vorgabe deines Anbieters.</li>
+      <li>Gib Access Key und Secret Key für dieses Gerät ein. Lootbag legt sie im Schlüsselbund des Betriebssystems ab. Trage bei kombiniertem Betrieb auch Server und Einladung ein.</li>
+      <li>Wähle die Cache-Größe und ein Upload-Limit in MB/s. <strong>0</strong> hebt die Begrenzung auf. Wähle <strong>Verbinden &amp; abgleichen</strong>.</li>
+    </ol>
+    <figure>
+      <a href="shots/storage-de.png" target="_blank" rel="noopener"><img src="shots/storage-de.png" alt="Screenshot in Originalgröße öffnen – Verbindungseinstellungen für S3" width="500" height="718" loading="lazy"></a>
+      <figcaption>Die Region muss zum Bucket passen. Das Serverfeld bleibt für reinen S3-Betrieb leer.</figcaption>
+    </figure>
+    <h2>Den ersten Upload prüfen</h2>
+    <p>Beim Verbinden werden der Katalog, importierte Pakete, Begleitdateien und der Papierkorb übertragen. Warte auf <strong>Synchronisiert</strong>. Die <a href="#transfers">Übertragungsanzeige</a> zeigt den Fortschritt.</p>
+    <p>Die <a href="https://github.com/CodingRuo/lootbag/blob/main/docs/storage.md#s3-requirements">technischen Voraussetzungen für S3</a> beschreiben Berechtigungen und bedingte Schreibzugriffe. Der Betreiber kann gespeicherte Inhalte lesen.</p>
+  </article>
+  <article lang="en">
+    <h1>Set up S3</h1>
+    <p>Your library starts locally. With S3 enabled, your private bucket becomes the primary store for imported files. Keep the catalog there or on a <a href="#server">self-hosted sync server</a>.</p>
+    <h2>Before connecting</h2>
+    <p>Back up your library. For a first connection use a dedicated, empty, private bucket. Decide now whether to include a server. You cannot switch the storage target or catalog mode in place later.</p>
+    <p>Already using the bucket on another device? Follow the <a href="#devices">additional device instructions</a>. External links always stay local.</p>
+    <h2>Connect a bucket</h2>
+    <ol>
+      <li>Open <strong>Storage &amp; devices</strong> at the bottom and enable <strong>Use S3 as primary storage</strong>.</li>
+      <li>Enter the HTTPS endpoint without a path, bucket name and region. Enable <strong>Use bucket as subdomain</strong> only if your provider requires it.</li>
+      <li>Enter this device’s Access Key and Secret Key. Lootbag saves them in the operating system’s keychain. If using a server too, enter its address and invitation now.</li>
+      <li>Set a cache size and upload limit in MB/s. Use <strong>0</strong> for unlimited bandwidth. Choose <strong>Connect &amp; sync</strong>.</li>
+    </ol>
+    <figure>
+      <a href="shots/storage-en.png" target="_blank" rel="noopener"><img src="shots/storage-en.png" alt="Open full-size screenshot of S3 connection settings" width="500" height="700" loading="lazy"></a>
+      <figcaption>Match the region to your bucket. For S3 alone, leave the server field blank.</figcaption>
+    </figure>
+    <h2>Check the first upload</h2>
+    <p>Connecting transfers the catalog, imported packs, companion files and trash. Wait for <strong>Synced</strong>. The <a href="#transfers">transfer panel</a> shows progress.</p>
+    <p>See the <a href="https://github.com/CodingRuo/lootbag/blob/main/docs/storage.md#s3-requirements">S3 requirements</a> for permissions and conditional writes. The operator can read stored contents.</p>
+  </article>
+</section>
+<section id="transfers">
+  <article lang="de">
+    <h1>Uploads und Offline-Zugriff</h1>
+    <p>Importiere einen Ordner in deine S3-Bibliothek und arbeite weiter. Lootbag liest die Dateien direkt aus dem Quellordner. Lass ihn bis zur Meldung <strong>Synchronisiert</strong> unverändert erreichbar.</p>
+    <figure>
+      <a href="shots/transfer-de.png" target="_blank" rel="noopener"><img src="shots/transfer-de.png" alt="Screenshot in Originalgröße öffnen – Laufender Upload" width="340" height="237" loading="lazy"></a>
+      <figcaption>Per Klick auf die Anzeige unten siehst du die verbleibende Zeit und den Download-Cache.</figcaption>
+    </figure>
+    <h2>Pausieren und fortsetzen</h2>
+    <p>Wähle <strong>Sync pausieren</strong>, wenn du die Leitung brauchst. Laufende Anfragen können noch fertig werden. Setze den Sync über dieselbe Anzeige fort. Bei geschlossener App ruht der Upload. Öffne dieselbe Bibliothek wieder, damit Lootbag beim gespeicherten Stand weitermacht.</p>
+    <h2>Die lokale Vorschau nutzen</h2>
+    <p><strong>Vorschau aus Quellordner</strong> bedeutet, dass Lootbag auf diesem Gerät die ursprüngliche Datei nutzt. Das funktioniert auch nach dem Upload und einem Neustart, solange die Datei noch passt. Verschiebst du sie nach erfolgreichem Upload, bleibt die S3-Kopie erhalten.</p>
+    <h2>Vor einer Reise herunterladen</h2>
+    <ol>
+      <li>Wähle links das Paket und öffne unten die Übertragungen.</li>
+      <li>Wähle <strong>Offline verfügbar machen</strong> und warte auf den Abschluss. Solche Pakete dürfen den Cache über das eingestellte Ziel hinaus vergrößern.</li>
+      <li>Prüfe die gewünschten Dateien vor dem Export. Nutze bei Bedarf <strong>Datei laden</strong>. Für Modelle lädt Lootbag das Paket samt Begleitdateien.</li>
+    </ol>
+  </article>
+  <article lang="en">
+    <h1>Uploads and offline access</h1>
+    <p>Import a folder into your S3 library and keep working. Lootbag reads the files directly from the source folder. Keep it available and unchanged until you see <strong>Synced</strong>.</p>
+    <figure>
+      <a href="shots/transfer-en.png" target="_blank" rel="noopener"><img src="shots/transfer-en.png" alt="Open full-size screenshot of Upload in progress" width="340" height="237" loading="lazy"></a>
+      <figcaption>Click the indicator at the bottom to see remaining time and download cache usage.</figcaption>
+    </figure>
+    <h2>Pause and resume</h2>
+    <p>Choose <strong>Pause sync</strong> to free up bandwidth. Requests already in flight can finish. Resume sync from the same panel. Uploads stop when you quit the app. Reopen the same library to continue from saved progress.</p>
+    <h2>Use a local preview</h2>
+    <p><strong>Preview from source folder</strong> means Lootbag is using the original file on this device. This also works after upload and restart while the file still matches. Moving the original after a successful upload leaves the S3 copy intact.</p>
+    <h2>Download before going offline</h2>
+    <ol>
+      <li>Choose the pack on the left and open transfers at the bottom.</li>
+      <li>Choose <strong>Make available offline</strong> and wait for completion. These packs can bring cache usage above its target.</li>
+      <li>Check the files you need before exporting. Use <strong>Download file</strong> if prompted. For models, Lootbag downloads the pack with its companion files.</li>
+    </ol>
+  </article>
+</section>
+<section id="server">
+  <article lang="de">
+    <h1>Sync-Server selbst hosten</h1>
+    <p>Eine Instanz verwaltet eine Bibliothek. Ohne S3 liegen Katalog und Dateien auf dem Server. Mit S3 hält der Server den Katalog und jedes Gerät greift direkt auf den Bucket zu.</p>
+    <h2>Den Dienst starten</h2>
+    <p>Öffne auf deinem Server den Ordner <a href="https://github.com/CodingRuo/lootbag/tree/main/sync-server">sync-server</a> aus dem Repository. Starte Docker Compose und prüfe den Dienst lokal.</p>
+    <pre><code>docker compose up -d --build
+curl -fsS http://127.0.0.1:7465/health</code></pre>
+    <p>Lass Port 7465 an Loopback gebunden. Nutze einen HTTPS-Reverse-Proxy im privaten Netz oder öffne auf dem Mac einen SSH-Tunnel. Ersetze <code>user@host</code> durch dein SSH-Ziel und lass das Terminal offen.</p>
+    <pre><code>ssh -N -L 127.0.0.1:7465:127.0.0.1:7465 user@host</code></pre>
+    <h2>Ein Gerät einladen</h2>
+    <p>Erzeuge auf dem Server in einem privaten Terminal eine Einladung. Sie gilt einmal für zehn Minuten.</p>
+    <pre><code>docker compose exec -T sync node server.mjs invite</code></pre>
+    <p>Öffne in Lootbag <strong>Speicher &amp; Geräte</strong>. Trage die HTTPS-Adresse oder beim Tunnel <code>http://127.0.0.1:7465</code> und die Einladung ein. Wähle <strong>Verbinden &amp; abgleichen</strong>.</p>
+    <figure>
+      <a href="shots/sync-de.png" target="_blank" rel="noopener"><img src="shots/sync-de.png" alt="Screenshot in Originalgröße öffnen – Verbindung zum Sync-Server" width="500" height="412" loading="lazy"></a>
+      <figcaption>Für die Ablage auf der Serverfestplatte bleibt S3 ausgeschaltet. Nach Eingabe der Serveradresse erscheint das Einladungsfeld.</figcaption>
+    </figure>
+    <h2>Zugriff kontrollieren</h2>
+    <p>Vergleiche die Gerätekennung in der Übertragungsanzeige mit der Liste auf dem Server.</p>
+    <pre><code>docker compose exec -T sync node server.mjs devices</code></pre>
+    <p>Alle zugelassenen Geräte können lesen und schreiben. Ersetze für einen Entzug <code>devices</code> durch <code>revoke DEVICE_ID</code> mit der geprüften Kennung. Entziehe S3-Zugangsdaten separat. Bereits geladene Kopien bleiben auf dem Gerät.</p>
+  </article>
+  <article lang="en">
+    <h1>Host a sync server</h1>
+    <p>One instance manages one library. Without S3, the server stores the catalog and files. With S3, the server keeps the catalog and each device accesses the bucket directly.</p>
+    <h2>Start the service</h2>
+    <p>On your server, open the repository’s <a href="https://github.com/CodingRuo/lootbag/tree/main/sync-server">sync-server</a> directory. Start Docker Compose and check the service locally.</p>
+    <pre><code>docker compose up -d --build
+curl -fsS http://127.0.0.1:7465/health</code></pre>
+    <p>Keep port 7465 bound to loopback. Use an HTTPS reverse proxy on a private network or open an SSH tunnel on your Mac. Replace <code>user@host</code> with your SSH destination and keep that terminal open.</p>
+    <pre><code>ssh -N -L 127.0.0.1:7465:127.0.0.1:7465 user@host</code></pre>
+    <h2>Invite a device</h2>
+    <p>Create an invitation in a private terminal on the server. It works once and expires in ten minutes.</p>
+    <pre><code>docker compose exec -T sync node server.mjs invite</code></pre>
+    <p>Open <strong>Storage &amp; devices</strong> in Lootbag. Enter your HTTPS address or <code>http://127.0.0.1:7465</code> for the tunnel and paste the invitation. Choose <strong>Connect &amp; sync</strong>.</p>
+    <figure>
+      <a href="shots/sync-en.png" target="_blank" rel="noopener"><img src="shots/sync-en.png" alt="Open full-size screenshot of Sync server connection" width="500" height="412" loading="lazy"></a>
+      <figcaption>To store files on the server disk, leave S3 off. The invitation field appears after you enter the server address.</figcaption>
+    </figure>
+    <h2>Review access</h2>
+    <p>Match the device ID in the transfer panel with the server’s list.</p>
+    <pre><code>docker compose exec -T sync node server.mjs devices</code></pre>
+    <p>All approved devices can read and write. To remove one, replace <code>devices</code> with <code>revoke DEVICE_ID</code> using the verified ID. Revoke its S3 credentials separately. Downloaded copies remain on the device.</p>
+  </article>
+</section>
+<section id="devices">
+  <article lang="de">
+    <h1>Weitere Geräte und Backups</h1>
+    <p>Verbinde jedes Gerät mit derselben Kombination aus Bucket und Server. Jedes Gerät braucht einen eigenen lokalen Ordner. Zwei gefüllte Bibliotheken lassen sich auf diesem Weg nicht zusammenführen.</p>
+    <h2>Ein zweites Gerät verbinden</h2>
+    <ol>
+      <li>Warte auf dem ersten Gerät auf <strong>Synchronisiert</strong>. Prüfe dort, ob du <a href="#s3">S3</a>, einen <a href="#server">Sync-Server</a> oder beides nutzt.</li>
+      <li>Wähle auf dem neuen Gerät <strong>Neue Bibliothek</strong> und einen leeren Ordner.</li>
+      <li>Öffne <strong>Speicher &amp; Geräte</strong>. Trage dieselben Ziele mit eigenen S3-Schlüsseln und gegebenenfalls einer frischen Servereinladung ein.</li>
+      <li>Wähle <strong>Verbinden &amp; abgleichen</strong>. Vergleiche nach dem Sync ein Paket und öffne eine Vorschau. Lade große Pakete gezielt für den <a href="#transfers">Offline-Zugriff</a>.</li>
+    </ol>
+    <h2>Gleichzeitige Änderungen</h2>
+    <p>Wähle bei Konflikten mit Beschreibungen oder Tags in der Übertragungsanzeige die gewünschte Fassung, falls angeboten. Bei widersprüchlichen Dateiänderungen stoppt der Sync. Sichere beide Versionen, kläre die Änderung an der Quelle und starte <strong>Jetzt abgleichen</strong>.</p>
+    <h2>Was ins Backup gehört</h2>
+    <p>Sichere lokal die ganze Bibliothek und die externen Originale. Bei S3 brauchst du den Bucket samt Katalog oder zusätzlich das Server-Volume, wenn der Server den Katalog verwaltet. Stoppe vor einem konsistenten Volume-Backup den Dienst mit <code>docker compose stop</code> und starte ihn danach mit <code>docker compose start</code>.</p>
+    <p>Teste die Wiederherstellung getrennt von deiner aktiven Bibliothek. Schlüsselbund und lokale Engine-Ziele sind gerätespezifisch.</p>
+  </article>
+  <article lang="en">
+    <h1>More devices and backups</h1>
+    <p>Connect each device to the same combination of bucket and server. Give each device its own local directory. This workflow cannot merge two populated libraries.</p>
+    <h2>Connect another device</h2>
+    <ol>
+      <li>Wait for <strong>Synced</strong> on the first device. Check whether it uses <a href="#s3">S3</a>, a <a href="#server">sync server</a> or both.</li>
+      <li>Choose <strong>New library</strong> on the next device and select an empty directory.</li>
+      <li>Open <strong>Storage &amp; devices</strong>. Enter the same destinations with separate S3 credentials and a fresh server invitation where applicable.</li>
+      <li>Choose <strong>Connect &amp; sync</strong>. Once synced, compare a pack and open a preview. Download large packs selectively for <a href="#transfers">offline use</a>.</li>
+    </ol>
+    <h2>Simultaneous edits</h2>
+    <p>For conflicting descriptions or tags, choose the version to keep in the transfer panel when offered. Conflicting file edits stop sync. Preserve both versions, reconcile the source changes and select <strong>Sync now</strong>.</p>
+    <h2>What to back up</h2>
+    <p>Keep the entire local library and external originals. With S3, back up the bucket including its catalog or also preserve the server volume when the server holds the catalog. For a consistent volume backup, stop the service with <code>docker compose stop</code> and restart it afterwards with <code>docker compose start</code>.</p>
+    <p>Test recovery separately from your active library. Keychain entries and engine destinations are device-specific.</p>
+  </article>
+</section>
+</div>
+<div data-de="Hilfe" data-en="Help">
+<section id="updates">
+  <article lang="de">
+    <h1>Lootbag aktualisieren</h1>
+    <p>Klicke oben auf die Versionsnummer. Ab Version 0.5.0 kannst du Updates auf dem Mac direkt in Lootbag installieren.</p>
+    <figure>
+      <a href="shots/update-de.png" target="_blank" rel="noopener"><img src="shots/update-de.png" alt="Screenshot in Originalgröße öffnen – Softwareupdates" width="430" height="262" loading="lazy"></a>
+      <figcaption>Die automatische Suche und das Herunterladen im Hintergrund stellst du getrennt ein.</figcaption>
+    </figure>
+    <h2>Ein Update installieren</h2>
+    <ol>
+      <li>Wähle <strong>Nach Updates suchen</strong>. Die automatische Suche prüft beim Start und alle 30 Minuten, solange die App läuft.</li>
+      <li>Wähle <strong>Laden und installieren</strong> oder bei bereits geladenem Update <strong>Jetzt installieren</strong>. Warte auf die Installationsbestätigung.</li>
+      <li>Beende Lootbag und öffne es erneut. Kontrolliere oben die neue Versionsnummer.</li>
+    </ol>
+    <h2>Wenn die Installation scheitert</h2>
+    <p>Prüfe, ob die App in <strong>Programme</strong> liegt und du dort schreiben darfst. Bei fehlgeschlagener Signaturprüfung wird nichts installiert. Suche erneut nach Updates. Für Version 0.4.0 oder älter ersetze die App einmalig über den <a href="../index.html">Mac-Download</a>.</p>
+  </article>
+  <article lang="en">
+    <h1>Update Lootbag</h1>
+    <p>Click the version number at the top. Starting with version 0.5.0 you can install updates directly in Lootbag on Mac.</p>
+    <figure>
+      <a href="shots/update-en.png" target="_blank" rel="noopener"><img src="shots/update-en.png" alt="Open full-size screenshot of Software updates" width="430" height="262" loading="lazy"></a>
+      <figcaption>Automatic checks and background downloads have separate switches.</figcaption>
+    </figure>
+    <h2>Install an update</h2>
+    <ol>
+      <li>Choose <strong>Check for updates</strong>. Automatic checks run at launch and every 30 minutes while the app is open.</li>
+      <li>Choose <strong>Download and install</strong> or <strong>Install now</strong> if already downloaded. Wait for installation to finish.</li>
+      <li>Quit and reopen Lootbag. Check the version number at the top.</li>
+    </ol>
+    <h2>If installation fails</h2>
+    <p>Check that the app is in <strong>Applications</strong> and you can write to that folder. If signature verification fails, nothing is installed. Check again for updates. For 0.4.0 or earlier, replace the app once using the <a href="../index.html">Mac download</a>.</p>
+  </article>
+</section>
+<section id="faq">
+  <article lang="de">
+    <h1>Häufige Fragen</h1>
+    <h2>Wo ist mein Asset?</h2>
+    <p>Wähle <strong>Alle Assets</strong>, lösche den Suchtext und entferne aktive Filter. Sieh im Papierkorb nach. Ist die Quelle offline, verbinde das Laufwerk wieder. Für einen verschobenen Ordner wähle <strong>Quelle neu verknüpfen</strong> und öffne das verschobene Original.</p>
+    <h2>Warum fehlt die neue Modellversion?</h2>
+    <p>Prüfe, ob du eine verwaltete Kopie oder einen <a href="#import">verknüpften Ordner</a> verwendest. Lies den Ordner neu ein. Öffne in der <a href="#changes">Übertragungsvorschau</a> den Reiter <strong>Übersprungen</strong>. Prüfe im Editor den Quellpfad und den Importstatus.</p>
+    <h2>Warum lädt Lootbag trotz Vorschau eine Datei?</h2>
+    <p>Auf dem ersten Gerät kann eine <a href="#transfers">lokale Vorschau</a> aus dem Quellordner stammen. Für den Export braucht Lootbag die verwaltete Fassung und bei Modellen die zugehörigen Dateien.</p>
+    <h2>Was gehört in einen Fehlerbericht?</h2>
+    <p>Gib in einem <a href="https://github.com/CodingRuo/lootbag/issues">GitHub-Issue</a> App-Version, Betriebssystem, Dateiformat und die Schritte bis zum Fehler an. Bei Importproblemen ergänze Engine und Version. Entferne Schlüssel, Einladungen, private Pfade und fremde Assets aus dem Bericht.</p>
+  </article>
+  <article lang="en">
+    <h1>Frequently asked questions</h1>
+    <h2>Where did my asset go?</h2>
+    <p>Choose <strong>All assets</strong>, clear the search and remove active filters. Check the trash. If a source is offline, reconnect the drive. For a moved folder, choose <strong>Relink source</strong> and open the original in its new location.</p>
+    <h2>Why is my model still out of date?</h2>
+    <p>Check whether you use a managed copy or a <a href="#import">linked folder</a>. Rescan the folder. Open <strong>Skipped</strong> in the <a href="#changes">transfer preview</a>. In the editor, check the source path and import status.</p>
+    <h2>Why download a file I can already preview?</h2>
+    <p>On the first device, a <a href="#transfers">local preview</a> may come from the source folder. Export needs the managed version and, for models, its companion files.</p>
+    <h2>What should I put in a bug report?</h2>
+    <p>Include your app version, operating system, file format and steps to reproduce in a <a href="https://github.com/CodingRuo/lootbag/issues">GitHub issue</a>. For an import problem, include the engine and version. Remove keys, invitations, private paths and third-party assets from the report.</p>
+  </article>
+</section>
+</div>
+    <nav id="pager"></nav>
+  </main>
+  <nav id="outline"></nav>
+</div>
+</body>
+</html>
